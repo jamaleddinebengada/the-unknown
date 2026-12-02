@@ -21,7 +21,7 @@ select 'ctx', x->>'name', x->>'memory_enabled', jsonb_array_length(x->'history')
 select 'save', wif_ai_save_turn(((wif_ai_context('aaaaaaaa-0000-0000-0000-000000000001', :'cid'::uuid))->>'chat_id')::uuid, 'Salam, labas?', 'Labas lhamdullah! W nta?')->>'turns';
 select 'mem', wif_ai_save_memory(((wif_ai_context('aaaaaaaa-0000-0000-0000-000000000001', :'cid'::uuid))->>'chat_id')::uuid, 'User is called Amine, likes coffee.');
 select 'ctx after', jsonb_array_length(x->'history'), x->>'memory' from wif_ai_context('aaaaaaaa-0000-0000-0000-000000000001', :'cid'::uuid) x;
-do $$ begin begin perform wif_ai_context('aaaaaaaa-0000-0000-0000-000000000002', (select id from wif_companions limit 1)); raise exception 'SHOULD FAIL'; exception when raise_exception then if sqlerrm <> 'not_disclosed' then raise; end if; raise notice 'no chat without disclosure: ok'; end; end $$;
+do $$ begin begin perform wif_ai_context('aaaaaaaa-0000-0000-0000-000000000002', (select id from wif_companions where active order by sort desc limit 1)); raise exception 'SHOULD FAIL'; exception when raise_exception then if sqlerrm <> 'not_disclosed' then raise; end if; raise notice 'no chat without disclosure: ok'; end; end $$;
 reset role; set role authenticated; set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-000000000001';
 select 'history', string_agg(x->>'role' || ':' || (x->>'body'), ' | ' order by (x->>'id')::bigint) from wif_companion_messages(:'cid'::uuid) x;
 select 'inbox', count(*), max(x->'last'->>'body') from wif_companion_inbox('en') x;

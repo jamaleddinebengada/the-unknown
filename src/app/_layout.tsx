@@ -30,6 +30,7 @@ function RootNavigator() {
         <Stack.Screen name="auth/sign-in" />
         <Stack.Screen name="auth/sign-up" />
         <Stack.Screen name="auth/reset" />
+        <Stack.Screen name="auth/confirm" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !onboarded}>
         <Stack.Screen name="setup/profile" options={{ animation: 'fade' }} />

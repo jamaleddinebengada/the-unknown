@@ -1,14 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet, SheetAction, useToast } from '@/components/Overlay';
 import { IconButton } from '@/components/ui';
 import { colors, fonts } from '@/constants/theme';
 import { AiError, clearCompanionChat, companionMessages, getCompanion, sendToCompanion, setCompanionMemory, type AiMessage, type Companion } from '@/features/companions/api';
+import { topicsFor } from '@/features/companions/topics';
 import { AiBadge, Portrait, TypingBubble } from '@/features/companions/ui';
-import { t, type TKey } from '@/i18n';
+import { getLanguage, t, type TKey } from '@/i18n';
 import { friendlyError } from '@/lib/supabase';
 import { haptic } from '@/utils/format';
 
@@ -25,6 +26,7 @@ export default function CompanionChat() {
   const [text, setText] = useState('');
   const [typing, setTyping] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [showTopics, setShowTopics] = useState(false);
   const list = useRef<FlatList<AiMessage>>(null);
 
   useEffect(() => {
@@ -83,7 +85,7 @@ export default function CompanionChat() {
         <FlatList ref={list} data={msgs} keyExtractor={(m) => String(m.id)} contentContainerStyle={{ padding: 14, gap: 6, flexGrow: 1 }}
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
           ListHeaderComponent={<View style={s.notice}><Text style={s.noticeText}>{t('ai.notice')}</Text></View>}
-          ListEmptyComponent={c ? <View style={s.empty}><Portrait avatar={c.avatar} path={c.portrait_path} size={84} /><Text style={s.emptyText}>{t('ai.empty', { name: c.name })}</Text></View> : undefined}
+          ListEmptyComponent={c ? <View style={s.empty}><Portrait avatar={c.avatar} path={c.portrait_path} size={84} /><Text style={s.emptyText}>{t('ai.empty', { name: c.name })}</Text><Text style={s.topicsH}>{t('ai.topics')}</Text><View style={s.topics}>{topicsFor(c.interests, getLanguage()).map((x) => <Pressable key={x} onPress={() => send(x)} style={s.topic}><Text style={s.topicT}>{x}</Text></Pressable>)}</View></View> : undefined}
           ListFooterComponent={typing && c ? <View style={{ marginTop: 6 }}><TypingBubble name={c.name} /></View> : undefined}
           renderItem={({ item: m }) => {
             const mine = m.role === 'user';
@@ -98,7 +100,13 @@ export default function CompanionChat() {
             );
           }} />
       )}
+      {showTopics && c && !!msgs?.length && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.topicBar} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
+          {topicsFor(c.interests, getLanguage()).map((x) => <Pressable key={x} onPress={() => { setShowTopics(false); send(x); }} style={s.topic}><Text style={s.topicT}>{x}</Text></Pressable>)}
+        </ScrollView>
+      )}
       <View style={[s.composer, { paddingBottom: insets.bottom + 8 }]}>
+        {!!msgs?.length && <Pressable onPress={() => setShowTopics((v) => !v)} style={s.bulb} accessibilityLabel={t('ai.topics')}><Ionicons name={showTopics ? 'close' : 'bulb-outline'} size={20} color={colors.text} /></Pressable>}
         <TextInput value={text} onChangeText={setText} placeholder={t('ai.placeholder')} placeholderTextColor={colors.textMuted} style={s.input} multiline maxLength={1000} accessibilityLabel={t('msg.placeholder')} />
         <Pressable onPress={() => send(text)} disabled={typing || !text.trim()} style={[s.send, (!text.trim() || typing) && { opacity: 0.5 }]} accessibilityLabel="Send">
           <Ionicons name="send" size={18} color={colors.text} />
@@ -127,5 +135,11 @@ const s = StyleSheet.create({
   failed: { fontFamily: fonts.semibold, fontSize: 11.5, color: colors.danger, marginTop: 3, marginRight: 4 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 10, paddingTop: 8, backgroundColor: colors.white, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   input: { flex: 1, maxHeight: 120, minHeight: 42, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 21, backgroundColor: colors.bg, fontFamily: fonts.regular, fontSize: 15, color: colors.text },
+  topicsH: { fontFamily: fonts.bold, fontSize: 12.5, color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 8 },
+  topics: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 8 },
+  topic: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 18, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.primaryDeep },
+  topicT: { fontFamily: fonts.semibold, fontSize: 13.5, color: colors.text },
+  topicBar: { maxHeight: 52, paddingVertical: 8, backgroundColor: colors.cream },
+  bulb: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
   send: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
 });

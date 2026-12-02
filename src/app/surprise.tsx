@@ -30,7 +30,7 @@ export default function Surprise() {
   };
   return (
     <Screen>
-      <StackHeader title={`✨ ${t('surprise.title')}`} />
+      <StackHeader title={t('surprise.title')} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 40 }}>
         <Text style={s.q}>{t('surprise.time')}</Text>
         <View style={s.wrap}>{([['free.1h', 60], ['free.2h', 120], ['free.4h', 240], ['free.allDay', 720]] as const).map(([k, v]) => <Chip key={k} label={t(k as TKey)} on={min === v} onPress={() => setMin(v)} />)}</View>
@@ -44,7 +44,7 @@ export default function Surprise() {
         {res?.activity && (
           <Animated.View entering={ZoomIn.springify()}>
             <ActivityCard a={res.activity} cat={map.get(res.activity.category)} onPress={() => router.push({ pathname: '/activity/[id]', params: { id: res.activity!.id } })} />
-            <Text style={s.safety}>🛡️ {t('act.safety')}</Text>
+            <Text style={s.safety}>{t('act.safety')}</Text>
           </Animated.View>
         )}
         {!!res?.people.length && (

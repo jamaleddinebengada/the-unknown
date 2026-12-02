@@ -1,7 +1,9 @@
+import { Ionicons } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { LogoMark } from '@/components/Logo';
 import { useToast } from '@/components/Overlay';
 import { GradientButton, TextField } from '@/components/ui';
 import { colors, fonts } from '@/constants/theme';
@@ -9,12 +11,13 @@ import { t } from '@/i18n';
 import { completeRedirect, setPassword } from '@/lib/authFlows';
 import { friendlyError } from '@/lib/supabase';
 
-/** Target of email confirmation, password reset and Google links. */
+/** Target of email confirmation, password reset and Google links (whoisfree://auth-callback). */
 export default function AuthCallback() {
   const url = Linking.useLinkingURL();
   const router = useRouter();
   const toast = useToast();
-  const [state, setState] = useState<'working' | 'recovery' | 'failed'>('working');
+  const [state, setState] = useState<'working' | 'recovery' | 'expired' | 'failed'>('working');
+  const [detail, setDetail] = useState<string | null>(null);
   const [pw, setPw] = useState('');
   const [busy, setBusy] = useState(false);
   const done = useRef(false);
@@ -22,20 +25,29 @@ export default function AuthCallback() {
     if (!url || done.current || !url.includes('auth-callback')) return;
     done.current = true;
     completeRedirect(url).then((r) => {
-      if (!r.ok) setState('failed');
-      else if (r.type === 'recovery') setState('recovery');
-      else router.replace('/');
+      if (r.ok) { if (r.type === 'recovery') setState('recovery'); else router.replace('/'); return; }
+      setDetail(r.error ?? null);
+      setState(r.code === 'otp_expired' || /expired|invalid/i.test(r.error ?? '') ? 'expired' : 'failed');
     });
   }, [url, router]);
   return (
     <View style={s.wrap}>
+      <LogoMark size={84} />
       {state === 'working' && <ActivityIndicator color={colors.text} size="large" />}
-      {state === 'failed' && <><Text style={s.h}>⚠️</Text><GradientButton label={t('common.continue')} onPress={() => router.replace('/')} style={{ alignSelf: 'stretch' }} /></>}
+      {(state === 'expired' || state === 'failed') && (
+        <View style={s.card}>
+          <Ionicons name="time-outline" size={30} color={colors.text} />
+          <Text style={s.h}>{state === 'expired' ? t('auth.linkExpired') : t('auth.linkFailed')}</Text>
+          {detail && state === 'failed' ? <Text style={s.p}>{friendlyError(new Error(detail))}</Text> : null}
+          <GradientButton label={t('auth.signIn')} onPress={() => router.replace('/auth/sign-in')} style={{ alignSelf: 'stretch' }} />
+          <Text onPress={() => router.replace('/auth/reset')} style={s.link}>{t('auth.forgot')}</Text>
+        </View>
+      )}
       {state === 'recovery' && (
-        <View style={{ alignSelf: 'stretch', gap: 14 }}>
+        <View style={s.card}>
           <Text style={s.h}>{t('auth.newPassword')}</Text>
-          <TextField value={pw} onChangeText={setPw} secureTextEntry placeholder={t('auth.password')} />
-          <GradientButton label={t('common.save')} loading={busy} disabled={pw.length < 8}
+          <TextField value={pw} onChangeText={setPw} secureTextEntry placeholder={t('auth.password')} icon="lock-closed-outline" />
+          <GradientButton label={t('common.save')} loading={busy} disabled={pw.length < 8} style={{ alignSelf: 'stretch' }}
             onPress={async () => { setBusy(true); try { await setPassword(pw); toast(t('auth.passwordSaved'), 'success'); router.replace('/'); } catch (e) { toast(friendlyError(e), 'error'); } finally { setBusy(false); } }} />
         </View>
       )}
@@ -43,6 +55,9 @@ export default function AuthCallback() {
   );
 }
 const s = StyleSheet.create({
-  wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, backgroundColor: colors.white },
-  h: { fontFamily: fonts.extrabold, fontSize: 24, color: colors.text, textAlign: 'center' },
+  wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22, padding: 24, backgroundColor: colors.primary },
+  card: { alignSelf: 'stretch', alignItems: 'center', gap: 14, padding: 22, borderRadius: 28, backgroundColor: colors.white },
+  h: { fontFamily: fonts.extrabold, fontSize: 20, color: colors.text, textAlign: 'center' },
+  p: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted, textAlign: 'center' },
+  link: { fontFamily: fonts.semibold, color: colors.accent, padding: 6 },
 });

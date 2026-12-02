@@ -22,3 +22,11 @@ Only publishable keys are used in the app. Never put a service-role key in the a
 - Replies: edge function `wif-companion-chat` (service-role RPCs `wif_ai_context` / `wif_ai_save_turn` / `wif_ai_save_memory`). Needs the Supabase secret `ANTHROPIC_API_KEY` (optional `WIF_AI_MODEL`). Without it the app shows "AI replies are not switched on yet".
 - Optional memory per character (summary notes, off by default), clear conversation, 80 AI messages/user/day.
 - Tests: `bash tests/sql/*` on a local Postgres, `node --experimental-strip-types --test tests/companion-chat.test.mts`.
+
+## v1.2 — auth fixes, redesign, paywall, emulator test
+- Auth root causes found in Supabase auth logs: (1) confirmation links redirect to the project Site URL `http://localhost:3000` because `whoisfree://**` is not in Auth → URL Configuration → Redirect URLs; (2) Google provider disabled; (3) WhoIsFree tables not applied, so every call after login fails.
+- App side: confirmation screen that signs in automatically once the email is confirmed (works even when the link opens in a browser), resend with cooldown, expired-link handling, session in Android Keystore (expo-secure-store, chunked) with one-time migration, refresh-token failure → clean sign-out + message, Google button only when the provider is enabled.
+- No screen-capture protection exists in WhoIsFree (no FLAG_SECURE); the CI emulator test checks that screenshots are not black.
+- Vector icons for all categories (no emoji), new onboarding / auth / paywall design, companions as full-bleed cards, 50 active companions, suggested chat topics, radar auto-refresh every 30 s.
+- Plus / Elite via RevenueCat (`EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`), tier granted only by `wif-revenuecat-webhook` (secret `WIF_REVENUECAT_WEBHOOK_AUTH`; sandbox events ignored unless `WIF_ALLOW_SANDBOX=true`).
+- CI job `emulator`: Android 14 emulator runs the release APK (`scripts/e2e.sh`), screenshots + report attached to the release.

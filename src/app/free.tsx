@@ -55,7 +55,7 @@ export default function Free() {
     <View style={{ flex: 1, backgroundColor: colors.white }}>
       <View style={[s.head, { paddingTop: insets.top + 6 }]}>
         <IconButton name="close" label={t('common.cancel')} onPress={() => router.back()} />
-        <Text style={s.title}>⚡ {t('free.title')}</Text>
+        <Text style={s.title}>{t('free.title')}</Text>
         <View style={{ width: 42 }} />
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 30 }}>

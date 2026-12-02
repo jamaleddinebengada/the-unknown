@@ -14,6 +14,23 @@ export async function signIn(email: string, password: string) {
   const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
   if (error) throw error;
 }
+/** Sends the confirmation email again. */
+export async function resendConfirmation(email: string) {
+  const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase(), options: { emailRedirectTo: AUTH_REDIRECT } });
+  if (error) throw error;
+}
+/** Credentials kept in memory only (never stored) so the app can finish sign-in by itself once the email is confirmed. */
+let pending: { email: string; password: string } | null = null;
+export const setPendingSignup = (email: string, password: string) => { pending = { email: email.trim().toLowerCase(), password }; };
+export const pendingEmail = () => pending?.email ?? null;
+/** Returns true when the email has been confirmed (sign-in works), false while it is still unconfirmed. */
+export async function tryFinishSignup(): Promise<boolean> {
+  if (!pending) return false;
+  const { error } = await supabase.auth.signInWithPassword(pending);
+  if (!error) { pending = null; return true; }
+  if (/not confirmed/i.test(error.message)) return false;
+  throw error;
+}
 export async function resetPassword(email: string) {
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: `${AUTH_REDIRECT}?type=recovery` });
   if (error) throw error;
@@ -22,16 +39,37 @@ export async function setPassword(password: string) {
   const { error } = await supabase.auth.updateUser({ password });
   if (error) throw error;
 }
-/** Handles whoisfree://auth-callback?code=… (PKCE). */
-export async function completeRedirect(url: string): Promise<{ ok: boolean; type: string | null; error?: string }> {
-  const q = Linking.parse(url).queryParams ?? {};
-  const type = (q.type as string) ?? null;
-  if (q.error_description) return { ok: false, type, error: String(q.error_description) };
+/** Reads query + fragment parameters (Supabase puts errors in the fragment). */
+export function linkParams(url: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const [rest, frag = ''] = url.split('#');
+  const query = rest.includes('?') ? rest.slice(rest.indexOf('?') + 1) : '';
+  for (const part of [query, frag]) for (const kv of part.split('&')) {
+    if (!kv) continue; const i = kv.indexOf('=');
+    const k = decodeURIComponent(i < 0 ? kv : kv.slice(0, i)); const v = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' '));
+    out[k] = v;
+  }
+  return out;
+}
+/** Handles whoisfree://auth-callback?code=… (PKCE), ?token_hash=…&type=…, or #access_token=… links. */
+export async function completeRedirect(url: string): Promise<{ ok: boolean; type: string | null; error?: string; code?: string }> {
+  const q = linkParams(url);
+  const type = q.type ?? null;
+  if (q.error || q.error_description) return { ok: false, type, error: q.error_description || q.error, code: q.error_code };
   try {
-    if (typeof q.code === 'string' && !consumed.has(q.code)) {
+    if (q.code && !consumed.has(q.code)) {
       consumed.add(q.code);
       const { error } = await supabase.auth.exchangeCodeForSession(q.code);
       if (error) throw error;
+    } else if (q.token_hash && q.type) {
+      const { error } = await supabase.auth.verifyOtp({ token_hash: q.token_hash, type: q.type as 'signup' | 'recovery' | 'email' | 'magiclink' | 'invite' | 'email_change' });
+      if (error) throw error;
+    } else if (q.access_token && q.refresh_token) {
+      const { error } = await supabase.auth.setSession({ access_token: q.access_token, refresh_token: q.refresh_token });
+      if (error) throw error;
+    } else {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) return { ok: false, type, error: 'Email link is invalid' };
     }
     return { ok: true, type };
   } catch (e) { return { ok: false, type, error: (e as Error).message }; }

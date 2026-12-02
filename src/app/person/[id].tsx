@@ -18,6 +18,7 @@ import type { Person } from '@/lib/types';
 import { useCategories } from '@/lib/useCategories';
 import { langName } from '@/constants/languages';
 import { haptic } from '@/utils/format';
+import { CatIcon } from '@/components/CatIcon';
 
 /** Public profile: photos, live availability, why you match (real shared data only), request / chat. */
 export default function PersonScreen() {
@@ -86,15 +87,15 @@ export default function PersonScreen() {
             <Text style={s.name}>{p.name}{p.age ? `, ${p.age}` : ''}</Text>
             {p.verified && <Ionicons name="checkmark-circle" size={22} color={colors.accent} />}
           </View>
-          <Text style={s.meta}>📍 {[p.city, distLabel(p.distance)].filter(Boolean).join(' · ')}{p.online ? ' · 🟢 online' : ''}</Text>
+          <Text style={s.meta}>{[p.city, distLabel(p.distance)].filter(Boolean).join(' · ')}{p.online ? ' · online' : ''}</Text>
 
           {p.free ? (
             <View style={s.freeCard}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text style={s.freeTitle}>⚡ {t('person.free', { time: duration(new Date(p.free.until).getTime() - Date.now()) })}</Text>
+                <Text style={s.freeTitle}>{t('person.free', { time: duration(new Date(p.free.until).getTime() - Date.now()) })}</Text>
                 <LivePill until={p.free.until} />
               </View>
-              <View style={s.wrap}>{p.free.categories.map((c) => <View key={c} style={s.tag}><Text>{cat(c)?.emoji}</Text><Text style={s.tagText}>{catName(cat(c))}</Text></View>)}</View>
+              <View style={s.wrap}>{p.free.categories.map((c) => <View key={c} style={s.tag}><CatIcon id={c} size={15} /><Text style={s.tagText}>{catName(cat(c))}</Text></View>)}</View>
               {!!p.free.note && <Text style={s.note}>“{p.free.note}”</Text>}
             </View>
           ) : <Text style={s.muted}>{t('person.notFree')}</Text>}
@@ -112,7 +113,7 @@ export default function PersonScreen() {
           {p.interests.length > 0 && (
             <View style={{ gap: 8 }}>
               <Text style={s.h}>{t('person.interests')}</Text>
-              <View style={s.wrap}>{p.interests.map((c) => <View key={c} style={[s.tag, p.shared_interests.includes(c) && { backgroundColor: colors.primary }]}><Text>{cat(c)?.emoji}</Text><Text style={s.tagText}>{catName(cat(c))}</Text></View>)}</View>
+              <View style={s.wrap}>{p.interests.map((c) => <View key={c} style={[s.tag, p.shared_interests.includes(c) && { backgroundColor: colors.primary }]}><CatIcon id={c} size={15} /><Text style={s.tagText}>{catName(cat(c))}</Text></View>)}</View>
             </View>
           )}
           {p.languages.length > 0 && <View style={{ gap: 6 }}><Text style={s.h}>{t('person.languages')}</Text><Text style={s.body}>{p.languages.map(langName).join(' · ')}</Text></View>}
@@ -147,7 +148,7 @@ export default function PersonScreen() {
       <Modal visible={!!match} transparent animationType="fade" onRequestClose={() => setMatch(null)}>
         <View style={s.matchBg}>
           <Animated.View entering={ZoomIn.springify().damping(12)} style={s.matchCard}>
-            <Text style={{ fontSize: 54 }}>🎉</Text>
+            <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="sparkles" size={40} color={colors.text} /></View>
             <Text style={s.matchTitle}>{t('person.matchTitle')}</Text>
             <Text style={s.matchBody}>{t('person.matchBody')}</Text>
             <GradientButton icon="chatbubble" label={t('person.message')} onPress={() => { const c = match!; setMatch(null); router.push({ pathname: '/chat/[id]', params: { id: c } }); }} style={{ alignSelf: 'stretch' }} />

@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/auth';
 import { photoUrl } from '@/lib/supabase';
 import { useCategories } from '@/lib/useCategories';
 import { ageFromDate } from '@/utils/format';
+import { CatIcon } from '@/components/CatIcon';
 
 type Row = { icon: keyof typeof Ionicons.glyphMap; label: TKey; to: string; color?: string };
 
@@ -45,9 +46,9 @@ export default function Profile() {
           <Text style={s.name}>{p.display_name}{p.birth_date ? `, ${ageFromDate(p.birth_date)}` : ''}</Text>
           {p.is_verified && <Ionicons name="checkmark-circle" size={20} color={colors.accent} />}
         </View>
-        <Text style={s.city}>📍 {boot?.zone?.city ?? p.city ?? '—'}</Text>
+        <Text style={s.city}>{boot?.zone?.city ?? p.city ?? '—'}</Text>
         {!!p.bio && <Text style={s.bio}>{p.bio}</Text>}
-        <View style={s.wrap}>{p.interests.slice(0, 8).map((c) => <View key={c} style={s.tag}><Text>{map.get(c)?.emoji}</Text><Text style={s.tagText}>{catName(map.get(c))}</Text></View>)}</View>
+        <View style={s.wrap}>{p.interests.slice(0, 8).map((c) => <View key={c} style={s.tag}><CatIcon id={c} size={15} /><Text style={s.tagText}>{catName(map.get(c))}</Text></View>)}</View>
         <Pressable onPress={() => router.push('/edit-profile')} style={s.editBtn} accessibilityRole="button"><Ionicons name="create-outline" size={18} color={colors.text} /><Text style={s.editText}>{t('profile.edit')}</Text></Pressable>
       </View>
       <View style={s.list}>

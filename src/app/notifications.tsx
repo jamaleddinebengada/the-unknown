@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -10,7 +11,7 @@ import { useAuth } from '@/lib/auth';
 import type { Notification } from '@/lib/types';
 import { timeAgo } from '@/utils/format';
 
-const ICON: Record<string, string> = { request: '👋', match: '🎉', join_request: '🙋', join_approved: '✅', join_declined: '🚫', activity_cancelled: '❌' };
+const ICON: Record<string, keyof typeof Ionicons.glyphMap> = { request: 'hand-left-outline', match: 'sparkles', join_request: 'person-add-outline', join_approved: 'checkmark-circle-outline', join_declined: 'close-circle-outline', activity_cancelled: 'calendar-clear-outline', message: 'chatbubble-outline', like: 'heart-outline' };
 
 export default function Notifications() {
   const router = useRouter();
@@ -34,7 +35,7 @@ export default function Notifications() {
         ListEmptyComponent={items === null ? <ActivityIndicator color={colors.text} /> : <EmptyState icon="notifications-outline" title={t('notif.empty')} />}
         renderItem={({ item: n }) => (
           <Pressable onPress={() => open(n)} style={[s.row, !n.read_at && { backgroundColor: colors.primarySoft }]}>
-            <Text style={{ fontSize: 24 }}>{ICON[n.type] ?? '🔔'}</Text>
+            <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={ICON[n.type] ?? 'notifications-outline'} size={20} color={colors.text} /></View>
             <View style={{ flex: 1 }}>
               <Text style={s.text}>{t(`notif.${n.type}` as TKey, { name: n.data.name ?? '', title: n.data.title ?? '' })}</Text>
               <Text style={s.time}>{timeAgo(n.created_at)}</Text>

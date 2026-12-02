@@ -12,6 +12,9 @@ interface Ctx {
   /** set when the server could not be reached or is not set up */
   bootError: string | null;
   refresh: () => Promise<Boot | null>;
+  /** true right after a session could not be renewed (shown once on the sign-in screen) */
+  expired: boolean;
+  clearExpired: () => void;
   signOut: () => Promise<void>;
 }
 const AuthCtx = createContext<Ctx>(null as unknown as Ctx);
@@ -23,6 +26,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [boot, setBoot] = useState<Boot | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
+  const isAuthError = (m: string) => /JWT|refresh token|refresh_token|not_authenticated|invalid claim|session/i.test(m);
 
   const refresh = useCallback(async () => {
     try {
@@ -30,21 +35,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setBoot(b); setBootError(null);
       return b;
     } catch (e) {
-      setBootError((e as Error).message ?? 'error');
+      const msg = (e as Error).message ?? 'error';
+      if (isAuthError(msg)) {
+        // token rejected → try one refresh; if the refresh token is gone too, sign out cleanly
+        const { error } = await supabase.auth.refreshSession();
+        if (!error) { try { const b = await bootstrap(); setBoot(b); setBootError(null); return b; } catch { /* fall through */ } }
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+        setExpired(true); setBoot(null); setBootError(null);
+        return null;
+      }
+      setBootError(msg);
       return null;
     }
   }, []);
 
   useEffect(() => {
     if (!isSupabaseConfigured) { setReady(true); return; }
-    supabase.auth.getSession().then(async ({ data }) => {
+    supabase.auth.getSession().then(async ({ data, error }) => {
+      if (error) { await supabase.auth.signOut({ scope: 'local' }).catch(() => {}); setExpired(true); setReady(true); return; }
       setSession(data.session);
       if (data.session) await refresh();
       setReady(true);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
-      if (s) refresh(); else { setBoot(null); setBootError(null); }
+      // TOKEN_REFRESHED does not need a new bootstrap; SIGNED_IN / INITIAL_SESSION / USER_UPDATED do
+      if (s && event !== 'TOKEN_REFRESHED') setTimeout(() => refresh(), 0);
+      if (!s) { setBoot(null); setBootError(null); }
     });
     return () => sub.subscription.unsubscribe();
   }, [refresh]);
@@ -58,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session, refresh]);
 
   const signOut = useCallback(async () => { await supabase.auth.signOut(); setBoot(null); }, []);
-  const value = useMemo(() => ({ ready, session, boot, bootError, refresh, signOut }), [ready, session, boot, bootError, refresh, signOut]);
+  const clearExpired = useCallback(() => setExpired(false), []);
+  const value = useMemo(() => ({ ready, session, boot, bootError, refresh, signOut, expired, clearExpired }), [ready, session, boot, bootError, refresh, signOut, expired, clearExpired]);
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }

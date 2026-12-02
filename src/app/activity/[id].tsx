@@ -15,6 +15,7 @@ import { friendlyError, photoUrl } from '@/lib/supabase';
 import type { Activity } from '@/lib/types';
 import { useCategories } from '@/lib/useCategories';
 import { haptic } from '@/utils/format';
+import { CatIcon } from '@/components/CatIcon';
 
 export default function ActivityScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -43,7 +44,7 @@ export default function ActivityScreen() {
     <View style={{ flex: 1, backgroundColor: colors.white }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}>
         <View style={[s.cover, { backgroundColor: `${cat?.color ?? colors.primary}26` }]}>
-          {a.cover_path ? <Image source={{ uri: photoUrl(a.cover_path) }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Text style={{ fontSize: 80 }}>{cat?.emoji}</Text>}
+          {a.cover_path ? <Image source={{ uri: photoUrl(a.cover_path) }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <CatIcon id={cat?.id} size={84} color={cat?.color ?? colors.text} />}
           <View style={[s.top, { top: insets.top + 10 }]}>
             <IconButton name="chevron-back" label={t('common.back')} onPress={() => router.back()} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -53,9 +54,9 @@ export default function ActivityScreen() {
           </View>
         </View>
         <View style={{ padding: 20, gap: 14 }}>
-          <View style={s.catRow}><Text>{cat?.emoji}</Text><Text style={s.catText}>{catName(cat)}</Text></View>
+          <View style={s.catRow}><CatIcon id={cat?.id} size={16} /><Text style={s.catText}>{catName(cat)}</Text></View>
           <Text style={s.title}>{a.title}</Text>
-          {cancelled && <Text style={[s.muted, { color: colors.danger, fontSize: 14 }]}>❌ {t('notif.activity_cancelled', { title: a.title })}</Text>}
+          {cancelled && <Text style={[s.muted, { color: colors.danger, fontSize: 14 }]}>{t('notif.activity_cancelled', { title: a.title })}</Text>}
           <View style={s.info}><Ionicons name="time" size={18} color={colors.text} /><Text style={s.infoText}>{whenLabel(a.starts_at)}</Text></View>
           <View style={s.info}><Ionicons name="location" size={18} color={colors.text} /><Text style={s.infoText}>{a.place_name}{a.city ? `, ${a.city}` : ''}{a.distance ? ` · ${distLabel(a.distance)}` : ''}</Text></View>
           <View style={s.info}><Ionicons name="people" size={18} color={colors.text} /><Text style={s.infoText}>{t('act.going', { n: a.going, max: a.max })}</Text></View>

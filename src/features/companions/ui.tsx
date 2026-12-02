@@ -1,5 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { SCENE_GLYPH } from '@/components/CatIcon';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
@@ -30,14 +32,14 @@ export const ScenePicture = memo(function ScenePicture({ photo, avatar, width, h
   return (
     <View style={{ width, height, borderRadius: 22, overflow: 'hidden' }}>
       <SvgXml xml={xml} width={width} height={height} preserveAspectRatio="xMidYMid slice" />
-      <Text style={[sp.emoji, { fontSize: Math.min(width, height) * 0.32 }]}>{photo.emoji}</Text>
+      <View style={[sp.emoji, { width: Math.min(width, height) * 0.42, height: Math.min(width, height) * 0.42, borderRadius: Math.min(width, height) * 0.21 }]}><MaterialCommunityIcons name={SCENE_GLYPH[photo.scene] ?? 'star-four-points-outline'} size={Math.min(width, height) * 0.22} color={colors.text} /></View>
       <View style={sp.me}><Portrait avatar={avatar} size={Math.round(Math.min(width, height) * 0.22)} /></View>
       {!!photo.caption && <View style={sp.cap}><Text style={sp.capText} numberOfLines={1}>{photo.caption}</Text></View>}
     </View>
   );
 });
 const sp = StyleSheet.create({
-  emoji: { position: 'absolute', alignSelf: 'center', top: '26%' },
+  emoji: { position: 'absolute', alignSelf: 'center', top: '24%', backgroundColor: 'rgba(255,255,255,0.86)', alignItems: 'center', justifyContent: 'center' },
   me: { position: 'absolute', right: 12, bottom: 12, borderRadius: 999, borderWidth: 3, borderColor: colors.white },
   cap: { position: 'absolute', left: 12, bottom: 14, maxWidth: '62%', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.9)' },
   capText: { fontFamily: fonts.bold, fontSize: 12.5, color: colors.text },
@@ -53,30 +55,31 @@ export function AiBadge({ full, dark }: { full?: boolean; dark?: boolean }) {
   );
 }
 const ab = StyleSheet.create({
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 10, backgroundColor: colors.accentSoft, alignSelf: 'flex-start' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.94)', alignSelf: 'flex-start' },
   text: { fontFamily: fonts.bold, fontSize: 10.5, color: colors.accent, letterSpacing: 0.2 },
 });
 
-/** Discover card — same footprint as a person card, but no distance / availability (companions have none). */
+/** Discover card — full-bleed portrait like a person card, compact AI badge, no distance / availability. */
 export function CompanionTile({ c, width, onPress }: { c: Card; width: number; onPress: () => void }) {
+  const h = width * 1.3;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [ct.card, { width }, pressed && { transform: [{ scale: 0.98 }] }]} accessibilityRole="button" accessibilityLabel={`${c.name}, ${t('ai.companion')}`}>
-      <Portrait avatar={c.avatar} path={c.portrait_path} size={width} radius={0} />
-      <View style={ct.body}>
-        <View style={ct.row}><Text style={ct.name} numberOfLines={1}>{c.name}, {c.age}</Text><AiBadge /></View>
+    <Pressable onPress={onPress} style={({ pressed }) => [ct.card, { width, height: h }, pressed && { transform: [{ scale: 0.98 }] }]} accessibilityRole="button" accessibilityLabel={`${c.name}, ${t('ai.companion')}`}>
+      <View style={StyleSheet.absoluteFill}><Portrait avatar={c.avatar} path={c.portrait_path} size={h} radius={0} /></View>
+      <LinearGradient colors={['rgba(24,32,43,0)', 'rgba(24,32,43,0.72)']} style={[StyleSheet.absoluteFill, { top: h * 0.5 }]} pointerEvents="none" />
+      <View style={ct.top}><AiBadge /></View>
+      <View style={ct.body} pointerEvents="none">
+        <Text style={ct.name} numberOfLines={1}>{c.name}, {c.age}</Text>
         <Text style={ct.job} numberOfLines={1}>{c.occupation}</Text>
-        <Text style={ct.tag} numberOfLines={2}>{c.tagline}</Text>
       </View>
     </Pressable>
   );
 }
 const ct = StyleSheet.create({
-  card: { borderRadius: 20, overflow: 'hidden', backgroundColor: colors.white, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  body: { padding: 10, gap: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'space-between' },
-  name: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 14.5, color: colors.text },
-  job: { fontFamily: fonts.semibold, fontSize: 12, color: colors.textSecondary },
-  tag: { fontFamily: fonts.medium, fontSize: 12, color: colors.textMuted, lineHeight: 16 },
+  card: { borderRadius: 22, overflow: 'hidden', backgroundColor: colors.primarySoft, alignItems: 'center' },
+  top: { position: 'absolute', left: 10, top: 10 },
+  body: { position: 'absolute', left: 12, right: 12, bottom: 12, gap: 1 },
+  name: { fontFamily: fonts.extrabold, fontSize: 16, color: colors.white },
+  job: { fontFamily: fonts.semibold, fontSize: 12, color: 'rgba(255,255,255,0.88)' },
 });
 
 function Dot({ i }: { i: number }) {

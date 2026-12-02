@@ -11,6 +11,7 @@ import { AiBadge, DisclosureSheet, Portrait, ScenePicture } from '@/features/com
 import { catName, t } from '@/i18n';
 import { friendlyError } from '@/lib/supabase';
 import { useCategories } from '@/lib/useCategories';
+import { CatIcon } from '@/components/CatIcon';
 
 /** AI companion profile — no distance, no availability, no meetup actions. */
 export default function CompanionProfile() {
@@ -49,10 +50,10 @@ export default function CompanionProfile() {
           <Text style={s.h}>{t('ai.vibe')}</Text>
           <View style={s.chips}>{c.traits.map((x) => <View key={x} style={s.chip}><Text style={s.chipT}>{x}</Text></View>)}</View>
           <Text style={s.h}>{t('ai.likes')}</Text>
-          <View style={s.chips}>{c.interests.map((i) => { const k = map.get(i); return <View key={i} style={s.chip}><Text style={s.chipT}>{k ? `${k.emoji} ${catName(k)}` : i}</Text></View>; })}</View>
+          <View style={s.chips}>{c.interests.map((i) => { const k = map.get(i); return <View key={i} style={[s.chip, { flexDirection: 'row', alignItems: 'center', gap: 5 }]}><CatIcon id={i} size={14} /><Text style={s.chipT}>{k ? catName(k) : i}</Text></View>; })}</View>
           <Text style={s.h}>{t('ai.speaks')}</Text>
           <View style={s.chips}>{c.languages.map((l) => <View key={l} style={[s.chip, { backgroundColor: colors.accentSoft }]}><Text style={s.chipT}>{LANG_LABEL[l] ?? l}</Text></View>)}</View>
-          {!c.portrait_path && <Text style={s.small}>🎨 {t('ai.illustration')}</Text>}
+          {!c.portrait_path && <Text style={s.small}>{t('ai.illustration')}</Text>}
         </View>
       </ScrollView>
       <View style={[s.footer, { paddingBottom: insets.bottom + 12 }]}>

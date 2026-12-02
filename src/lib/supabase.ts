@@ -1,6 +1,8 @@
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
+import * as SecureStore from 'expo-secure-store';
+import { chunkedStore } from './chunkedStore';
 import { AppState, Platform } from 'react-native';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
@@ -9,12 +11,18 @@ const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
 /** False until EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY are set in .env */
 export const isSupabaseConfigured = url.startsWith('http') && anonKey.length > 20;
 
+// Native: session encrypted by the Android Keystore (expo-secure-store); old AsyncStorage sessions are migrated once.
+const nativeStorage = chunkedStore(
+  { get: (k) => SecureStore.getItemAsync(k), set: (k, v) => SecureStore.setItemAsync(k, v), del: (k) => SecureStore.deleteItemAsync(k) },
+  { get: (k) => AsyncStorage.getItem(k), set: (k, v) => AsyncStorage.setItem(k, v), del: (k) => AsyncStorage.removeItem(k) },
+);
+
 export const supabase = createClient(
   isSupabaseConfigured ? url : 'https://not-configured.supabase.co',
   isSupabaseConfigured ? anonKey : 'not-configured-anon-key-placeholder',
   {
     auth: {
-      storage: Platform.OS === 'web' && typeof window === 'undefined' ? undefined : AsyncStorage,
+      storage: Platform.OS === 'web' ? (typeof window === 'undefined' ? undefined : AsyncStorage) : nativeStorage,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: Platform.OS === 'web',
@@ -31,11 +39,27 @@ if (Platform.OS !== 'web') {
   });
 }
 
+/** Which sign-in providers are switched on in Supabase (public endpoint). */
+export async function authProviders(): Promise<{ google: boolean; emailConfirm: boolean }> {
+  try {
+    const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: anonKey } });
+    const j = await r.json();
+    return { google: !!j?.external?.google, emailConfirm: !j?.mailer_autoconfirm };
+  } catch { return { google: false, emailConfirm: true }; }
+}
+
 /** Public URL of a profile / activity / post photo (bucket wif-photos). */
 export const photoUrl = (path?: string | null) =>
   path ? supabase.storage.from('wif-photos').getPublicUrl(path).data.publicUrl : undefined;
 
 const ERRORS: [string, string][] = [
+  ['Invalid Refresh Token', 'Your session expired. Please sign in again.'],
+  ['refresh_token_not_found', 'Your session expired. Please sign in again.'],
+  ['JWT expired', 'Your session expired. Please sign in again.'],
+  ['otp_expired', 'This link has expired or was already used. Ask for a new one.'],
+  ['Email link is invalid', 'This link has expired or was already used. Ask for a new one.'],
+  ['For security purposes, you can only request this after', 'Please wait a minute before asking for another email.'],
+  ['email rate limit', 'Too many emails were sent. Please try again in an hour.'],
   ['under_18', 'WhoIsFree is for adults 18 and over.'],
   ['profile_incomplete', 'Finish your profile first (name and date of birth).'],
   ['location_off', 'Turn on your approximate location or choose a city first.'],

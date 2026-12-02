@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { CatIcon } from '@/components/CatIcon';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -52,7 +53,7 @@ export default function Home() {
       <View style={[s.pad, s.header]}>
         <Pressable onPress={() => router.push('/(tabs)/profile')}><Avatar path={boot?.profile.photo_path} name={boot?.profile.display_name} size={46} ring /></Pressable>
         <View style={{ flex: 1 }}>
-          <Text style={s.hello}>{t('home.hello', { name: first })} 👋</Text>
+          <Text style={s.hello}>{t('home.hello', { name: first })}</Text>
           <Pressable onPress={() => router.push('/location')} style={s.city} accessibilityRole="button">
             <Ionicons name="location" size={14} color={colors.text} />
             <Text style={s.cityText} numberOfLines={1}>{boot?.zone?.enabled ? boot.zone.city ?? '—' : t('setup.chooseCity')}</Text>
@@ -92,7 +93,7 @@ export default function Home() {
         <>
           <View style={s.pad}><SectionHeader title={t('ai.section')} action={t('common.seeAll')} onAction={() => router.push('/companions')} /></View>
           {ai === null ? (
-            <View style={[s.pad, { flexDirection: 'row', gap: 12 }]}>{[0, 1, 2].map((i) => <Skeleton key={i} w={cardW} h={cardW * 1.5} r={20} />)}</View>
+            <View style={[s.pad, { flexDirection: 'row', gap: 12 }]}>{[0, 1, 2].map((i) => <Skeleton key={i} w={cardW} h={cardW * 1.3} r={22} />)}</View>
           ) : (
             <FlatList horizontal data={ai} keyExtractor={(c) => c.id} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
               renderItem={({ item }) => <CompanionTile c={item} width={cardW} onPress={() => router.push({ pathname: '/companion/[id]', params: { id: item.id } })} />} />
@@ -101,7 +102,7 @@ export default function Home() {
       )}
 
       <Pressable onPress={() => router.push('/surprise')} style={[s.pad, s.surprise]} accessibilityRole="button">
-        <Text style={{ fontSize: 30 }}>✨</Text>
+        <CatIcon id="surprise" size={30} />
         <View style={{ flex: 1 }}><Text style={s.surpriseTitle}>{t('home.surprise')}</Text><Text style={s.surpriseSub}>{t('home.surpriseSub')}</Text></View>
         <Ionicons name="arrow-forward-circle" size={30} color={colors.text} />
       </Pressable>
@@ -122,7 +123,7 @@ export default function Home() {
           )}
           {tonight.length > 0 && (
             <>
-              <View style={s.pad}><SectionHeader title={`🌙 ${t('home.tonight')}`} action={t('common.seeAll')} onAction={() => router.push({ pathname: '/(tabs)/radar', params: { mode: 'tonight' } })} /></View>
+              <View style={s.pad}><SectionHeader title={t('home.tonight')} action={t('common.seeAll')} onAction={() => router.push({ pathname: '/(tabs)/radar', params: { mode: 'tonight' } })} /></View>
               <FlatList horizontal data={tonight} keyExtractor={(p) => p.id} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
                 renderItem={({ item }) => <PersonCard p={item} width={cardW * 0.85} cats={map} onPress={() => router.push({ pathname: '/person/[id]', params: { id: item.id } })} />} />
             </>

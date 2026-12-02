@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, AppState, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet } from '@/components/Overlay';
 import { EmptyState, GradientButton } from '@/components/ui';
@@ -41,7 +41,12 @@ export default function RadarTab() {
     try { setError(null); setPeople(await discover(mode, { radiusKm: km, category: cat, minAge: AGES[age][0], maxAge: AGES[age][1], limit: 50 })); }
     catch (e) { setError(friendlyError(e)); setPeople([]); }
   }, [mode, km, cat, age, boot?.zone?.enabled]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  // Live: refresh every 30 s while the radar is on screen and the app is in the foreground.
+  useFocusEffect(useCallback(() => {
+    load();
+    const id = setInterval(() => { if (AppState.currentState === 'active') load(); }, 30_000);
+    return () => clearInterval(id);
+  }, [load]));
 
   const cardW = (width - 20 * 2 - 12) / 2;
   const nFilters = (cat ? 1 : 0) + (age ? 1 : 0);
@@ -114,7 +119,7 @@ export default function RadarTab() {
           <Text style={s.fLabel}>{t('radar.activity')}</Text>
           <View style={s.wrap}>
             <Chip label={t('radar.any')} on={!cat} onPress={() => setCat(null)} />
-            {cats.filter((c) => c.id !== 'surprise').map((c) => <Chip key={c.id} emoji={c.emoji} label={catName(c)} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />)}
+            {cats.filter((c) => c.id !== 'surprise').map((c) => <Chip key={c.id} cat={c.id} label={catName(c)} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />)}
           </View>
           <Text style={s.fLabel}>{t('radar.age')}</Text>
           <View style={s.wrap}>{AGES.map((a, i) => <Chip key={a[2]} label={i === 0 ? t('radar.any') : a[2]} on={age === i} onPress={() => setAge(i)} />)}</View>

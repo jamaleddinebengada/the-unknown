@@ -37,7 +37,7 @@ export default function Activities() {
             </ScrollView>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               <Chip label={t('radar.any')} on={!cat} onPress={() => setCat(null)} />
-              {cats.filter((c) => c.id !== 'surprise').map((c) => <Chip key={c.id} emoji={c.emoji} label={catName(c)} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />)}
+              {cats.filter((c) => c.id !== 'surprise').map((c) => <Chip key={c.id} cat={c.id} label={catName(c)} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />)}
             </ScrollView>
           </View>
         }

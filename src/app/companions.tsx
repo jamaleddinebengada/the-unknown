@@ -43,7 +43,7 @@ export default function Companions() {
             </ScrollView>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
               <CategoryChip label={t('ai.all')} selected={!interest} onPress={() => setInterest(null)} />
-              {cats.filter((c) => c.id !== 'surprise').map((c) => <CategoryChip key={c.id} label={`${c.emoji} ${catName(c)}`} selected={interest === c.id} onPress={() => setInterest(c.id)} />)}
+              {cats.filter((c) => c.id !== 'surprise').map((c) => <CategoryChip key={c.id} label={catName(c)} selected={interest === c.id} onPress={() => setInterest(c.id)} />)}
             </ScrollView>
             {error && <Text style={[s.sub, { color: colors.danger }]}>{error}</Text>}
             {!items && <ActivityIndicator color={colors.text} style={{ marginTop: 30 }} />}

@@ -69,7 +69,7 @@ export default function EditProfile() {
         <Text style={s.h}>{t('setup.bio')}</Text>
         <TextField value={bio} onChangeText={setBio} maxLength={300} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
         <Text style={s.h}>{t('setup.interestsTitle')}</Text>
-        <View style={s.wrap}>{list.filter((c) => c.id !== 'surprise').map((c) => <Chip key={c.id} emoji={c.emoji} label={catName(c)} on={interests.includes(c.id)} onPress={() => toggle(interests, setInterests, c.id)} />)}</View>
+        <View style={s.wrap}>{list.filter((c) => c.id !== 'surprise').map((c) => <Chip key={c.id} cat={c.id} label={catName(c)} on={interests.includes(c.id)} onPress={() => toggle(interests, setInterests, c.id)} />)}</View>
         <Text style={s.h}>{t('setup.languages')}</Text>
         <View style={s.wrap}>{LANGUAGES.map((l) => <Chip key={l.code} label={l.label} on={langs.includes(l.code)} onPress={() => toggle(langs, setLangs, l.code)} />)}</View>
         <GradientButton label={t('common.save')} loading={busy} onPress={save} disabled={name.trim().length < 2} />

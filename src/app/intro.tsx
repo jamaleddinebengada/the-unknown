@@ -3,19 +3,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { IntroArt } from '@/components/IntroArt';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GradientButton } from '@/components/ui';
-import { Pulse } from '@/components/wif';
 import { colors, fonts } from '@/constants/theme';
 import { getLanguage, t, type TKey } from '@/i18n';
 
-const SLIDES: { key: string; emojis: string[]; bg: readonly [string, string] }[] = [
-  { key: '1', emojis: ['🏙️', '☕', '📍', '🎉'], bg: ['#FFF8CC', '#FFE24D'] },
-  { key: '2', emojis: ['🙋‍♀️', '🤝', '🙋‍♂️', '💬'], bg: ['#EEE8FF', '#C9BCFF'] },
-  { key: '3', emojis: ['⚽', '✈️', '🎮', '💼'], bg: ['#E7ECFF', '#AFC0FF'] },
-  { key: '4', emojis: ['⚡', '🌅', '🎶', '🥾'], bg: ['#FFF8CC', '#FFD600'] },
-];
+const SLIDES = [{ key: '1' }, { key: '2' }, { key: '3' }, { key: '4' }];
 
 /** Four onboarding screens, then sign-up / sign-in. */
 export default function Intro() {
@@ -31,15 +26,10 @@ export default function Intro() {
     <View style={{ flex: 1, backgroundColor: colors.white }}>
       <FlatList ref={list} data={SLIDES} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(x) => x.key}
         onMomentumScrollEnd={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / width))}
-        renderItem={({ item, index }) => (
+        renderItem={({ index }) => (
           <View style={{ width }}>
-            <LinearGradient colors={item.bg} style={[s.art, { height: artH + insets.top, paddingTop: insets.top }]}>
-              <View style={s.circle}>
-                {item.emojis.map((e: string, k: number) => (
-                  <Animated.Text key={k} entering={ZoomIn.delay(120 * k).springify()} style={[s.emoji, POS[k]]}>{e}</Animated.Text>
-                ))}
-                <View style={s.center}><Pulse size={14} color={colors.text} /></View>
-              </View>
+            <LinearGradient colors={[colors.primary, '#FFE45C']} style={[s.art, { height: artH + insets.top, paddingTop: insets.top }]}>
+              {i === index ? <IntroArt index={index} size={Math.min(width - 48, artH - 30)} /> : null}
             </LinearGradient>
             <Animated.View entering={FadeInDown.delay(100)} style={s.copy}>
               <Text style={s.title}>{t(`intro.${index + 1}.title` as TKey)}</Text>
@@ -63,18 +53,14 @@ export default function Intro() {
             </Pressable>
           </View>
         )}
-        <Pressable onPress={() => router.push('/language')} style={{ alignSelf: 'center' }} hitSlop={8}><Text style={s.lang}>🌐 {getLanguage().toUpperCase()}</Text></Pressable>
+        <Pressable onPress={() => router.push('/language')} style={{ alignSelf: 'center' }} hitSlop={8}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Ionicons name="globe-outline" size={15} color={colors.textMuted} /><Text style={s.lang}>{getLanguage().toUpperCase()}</Text></View></Pressable>
       </View>
     </View>
   );
 }
 
-const POS = [{ left: '8%', top: '12%' }, { right: '6%', top: '20%' }, { left: '16%', bottom: '10%' }, { right: '14%', bottom: '14%' }] as const;
 const s = StyleSheet.create({
   art: { alignItems: 'center', justifyContent: 'center', borderBottomLeftRadius: 36, borderBottomRightRadius: 36 },
-  circle: { width: 270, height: 270, borderRadius: 135, backgroundColor: 'rgba(255,255,255,0.55)', borderWidth: 2, borderColor: 'rgba(255,255,255,0.9)' },
-  center: { position: 'absolute', left: 128, top: 128 },
-  emoji: { position: 'absolute', fontSize: 58 },
   copy: { paddingHorizontal: 28, paddingTop: 28, gap: 10 },
   title: { fontFamily: fonts.extrabold, fontSize: 32, color: colors.text, letterSpacing: -0.8 },
   body: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 25, color: colors.textMuted },

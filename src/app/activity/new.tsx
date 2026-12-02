@@ -80,7 +80,7 @@ export default function NewActivity() {
         </ScrollView>
         <Text style={s.q}>{t('act.place')}</Text>
         <TextField value={place} onChangeText={setPlace} maxLength={120} placeholder={t('act.placePlaceholder')} icon="location-outline" accessibilityLabel={t('act.place')} />
-        <Text style={s.hint}>🛡️ {t('act.publicPlace')}</Text>
+        <Text style={s.hint}>{t('act.publicPlace')}</Text>
         <Text style={s.q}>{t('act.people')}</Text>
         <View style={s.wrap}>{[2, 3, 4, 6, 8, 10, 20].map((n) => <Chip key={n} label={String(n)} on={max === n} onPress={() => setMax(n)} />)}</View>
         <Text style={s.q}>{t('act.price')}</Text>

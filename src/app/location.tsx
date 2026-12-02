@@ -36,7 +36,7 @@ export default function LocationScreen() {
           try { const r = await shareApproximateLocation(); if (r.ok) await done(); else setDenied(true); } catch (e) { toast(friendlyError(e), 'error'); } finally { setBusy(null); }
         }} />
         <PremiumButton icon="business-outline" label={t('setup.chooseCity')} loading={busy === 'city'} onPress={() => setCities(true)} />
-        {denied && <Text onPress={openAppSettings} style={s.link}>⚠️ {t('setup.denied')} {t('setup.openSettings')}</Text>}
+        {denied && <Text onPress={openAppSettings} style={s.link}>{t('setup.denied')} {t('setup.openSettings')}</Text>}
         {z?.enabled && (
           <PremiumButton tone="danger" icon="power" label={t('settings.turnOff')} loading={busy === 'off'} onPress={() => Alert.alert(t('settings.turnOff'), '', [
             { text: t('common.cancel'), style: 'cancel' },

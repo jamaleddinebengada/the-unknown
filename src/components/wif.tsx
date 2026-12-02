@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { CatIcon } from './CatIcon';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useState, type ReactNode } from 'react';
@@ -76,7 +77,7 @@ export const PersonCard = memo(function PersonCard({ p, width, cats, onPress }: 
       <View style={s.cardBottom} pointerEvents="none">
         {freeCats.length > 0 && (
           <View style={{ flexDirection: 'row', gap: 4, marginBottom: 4 }}>
-            {freeCats.map((c) => <View key={c.id} style={s.catMini}><Text style={{ fontSize: 11 }}>{c.emoji}</Text><Text style={s.catMiniText} numberOfLines={1}>{catName(c)}</Text></View>)}
+            {freeCats.map((c) => <View key={c.id} style={s.catMini}><CatIcon id={c.id} size={12} /><Text style={s.catMiniText} numberOfLines={1}>{catName(c)}</Text></View>)}
           </View>
         )}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -106,7 +107,7 @@ export const ActivityCard = memo(function ActivityCard({ a, cat, onPress, width,
     <Pressable onPress={() => { haptic.tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={a.title}
       style={({ pressed }) => [s.act, width ? { width } : null, pressed && { transform: [{ scale: 0.985 }] }, style]}>
       <View style={[s.actCover, { backgroundColor: `${cat?.color ?? colors.primary}22` }]}>
-        {cover ? <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} /> : <Text style={{ fontSize: 40 }}>{cat?.emoji ?? '✨'}</Text>}
+        {cover ? <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} /> : <CatIcon id={cat?.id} size={44} color={cat?.color ?? colors.text} />}
         <View style={s.actWhen}><Ionicons name="time-outline" size={12} color={colors.text} /><Text style={s.actWhenText}>{whenLabel(a.starts_at)}</Text></View>
       </View>
       <View style={{ padding: 12, gap: 4 }}>
@@ -127,18 +128,18 @@ export function CategoryTile({ c, onPress, selected, size = 76 }: { c: Category;
     <Pressable onPress={() => { haptic.tap(); onPress(); }} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={catName(c)}
       style={({ pressed }) => [{ width: size + 8, alignItems: 'center', gap: 6 }, pressed && { opacity: 0.8 }]}>
       <View style={[s.catTile, { width: size, height: size, backgroundColor: `${c.color}1F` }, selected && { borderColor: colors.text, borderWidth: 2, backgroundColor: colors.primary }]}>
-        <Text style={{ fontSize: size * 0.42 }}>{c.emoji}</Text>
+        <CatIcon id={c.id} size={size * 0.42} color={selected ? colors.text : c.color} />
       </View>
       <Text style={s.catLabel} numberOfLines={2}>{catName(c)}</Text>
     </Pressable>
   );
 }
 
-export function Chip({ label, on, onPress, emoji }: { label: string; on?: boolean; onPress: () => void; emoji?: string }) {
+export function Chip({ label, on, onPress, cat }: { label: string; on?: boolean; onPress: () => void; cat?: string }) {
   return (
     <Pressable onPress={() => { haptic.tap(); onPress(); }} accessibilityRole="button" accessibilityState={{ selected: on }}
       style={[s.chip, on && s.chipOn]}>
-      {emoji && <Text style={{ fontSize: 14 }}>{emoji}</Text>}
+      {cat ? <CatIcon id={cat} size={15} /> : null}
       <Text style={[s.chipText, on && { fontFamily: fonts.bold }]}>{label}</Text>
     </Pressable>
   );
