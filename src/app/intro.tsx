@@ -1,6 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
+import { useToast } from '@/components/Overlay';
+import { startGuest } from '@/lib/authFlows';
+import { friendlyError } from '@/lib/supabase';
 import { useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { IntroArt } from '@/components/IntroArt';
@@ -13,6 +16,8 @@ const SLIDES = [{ key: '1' }, { key: '2' }, { key: '3' }, { key: '4' }];
 
 /** Four onboarding screens, then sign-up / sign-in. */
 export default function Intro() {
+  const [starting, setStarting] = useState(false);
+  const toast = useToast();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -40,7 +45,7 @@ export default function Intro() {
         <View style={s.dots}>{SLIDES.map((x, k) => <View key={x.key} style={[s.dot, k === i && s.dotOn]} />)}</View>
         {last ? (
           <>
-            <GradientButton label={t('intro.start')} arrow onPress={() => router.push('/auth/sign-up')} />
+            <GradientButton label={t('intro.go')} arrow loading={starting} onPress={async () => { setStarting(true); try { await startGuest(); router.replace('/'); } catch (e) { toast(friendlyError(e), 'error'); } finally { setStarting(false); } }} />
             <Pressable onPress={() => router.push('/auth/sign-in')} style={{ alignSelf: 'center', padding: 8 }}><Text style={s.link}>{t('intro.signIn')}</Text></Pressable>
             <Text style={s.legal}>{t('intro.adults')}</Text>
           </>

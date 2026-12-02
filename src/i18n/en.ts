@@ -332,5 +332,8 @@ export const en = {
   'pay.nothing': 'No active subscription found.',
   'pay.manage': 'Manage subscription',
   'pay.legal': 'Payment is charged to your Google Play account. The subscription renews automatically unless cancelled at least 24 h before the end of the period, in Google Play → Subscriptions.',
+  'intro.go': 'Start now',
+  'guest.note': 'You use WhoIsFree without an email. Your profile is tied to this phone: if you sign out or uninstall the app, it cannot be recovered.',
+  'guest.leaveWarn': 'Without an email, this profile cannot be recovered after signing out. Continue?',
 };
 export type Dict = typeof en;

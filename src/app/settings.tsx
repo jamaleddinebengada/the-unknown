@@ -24,7 +24,8 @@ return (
 export default function Settings() {
   const router = useRouter();
   const toast = useToast();
-  const { boot, refresh, signOut } = useAuth();
+  const { boot, refresh, signOut, session } = useAuth();
+  const guest = !!session?.user.is_anonymous;
   const [disc, setDisc] = useState(boot?.profile.discoverable ?? true);
   return (
     <Screen>
@@ -46,7 +47,10 @@ export default function Settings() {
           <Row icon="shield-checkmark-outline" label={t('profile.safety')} onPress={() => router.push('/safety')} />
         </View>
         <View style={s.group}>
-          <Row icon="log-out-outline" label={t('settings.signOut')} onPress={() => signOut().then(() => router.replace('/'))} />
+          <Row icon="log-out-outline" label={t('settings.signOut')} onPress={() => guest
+            ? Alert.alert(t('settings.signOut'), t('guest.leaveWarn'), [{ text: t('common.cancel'), style: 'cancel' }, { text: t('settings.signOut'), style: 'destructive', onPress: () => signOut().then(() => router.replace('/')) }])
+            : signOut().then(() => router.replace('/'))} />
+          {guest && <Text style={{ marginHorizontal: 20, marginTop: 6, fontSize: 12, color: colors.textMuted, lineHeight: 17 }}>{t('guest.note')}</Text>}
           <Row icon="trash-outline" danger label={t('settings.delete')} onPress={() => Alert.alert(t('settings.delete'), t('settings.deleteBody'), [
             { text: t('common.cancel'), style: 'cancel' },
             { text: t('common.delete'), style: 'destructive', onPress: async () => { try { await deleteAccount(); await signOut(); router.replace('/'); } catch (e) { toast(friendlyError(e), 'error'); } } },

@@ -21,9 +21,8 @@ calm; $UI shot screens/01-onboarding-1.png
 step "onboarding shows title text" "$UI expect 'Discover your city' 40"
 for i in 2 3 4; do calm; $UI tap 'Continue' >> e2e.log 2>&1; sleep 3; $UI shot screens/0$i-onboarding-$i.png; done
 step "last onboarding slide" "$UI expect 'Safe by design' 10"
-step "open sign-up" "$UI tap 'Create my account'"; sleep 4
-$UI shot screens/05-sign-up.png
-step "sign-up form" "$UI expect 'Create account' 10"
+step "Start now button (no email needed)" "$UI expect 'Start now' 10"
+$UI shot screens/05-start-now.png
 
 link "whoisfree://auth/sign-in"
 step "sign-in screen" "$UI expect 'Welcome back' 15"
@@ -32,7 +31,7 @@ adb shell input keyevent 111; sleep 1
 $UI shot screens/06-sign-in-filled.png
 step "submit sign-in" "$UI tap 'Sign in' exact"
 sleep 2; $UI shot screens/07-sign-in-error.png
-step "server rejects wrong password (real Supabase round-trip)" "$UI expect 'Wrong email or password' 20"
+step "server rejects wrong password (real Supabase round-trip)" "$UI expect 'Wrong email or password' 1"
 
 link "whoisfree://auth/confirm?email=demo%40example.com"
 step "email confirmation screen" "$UI expect 'Confirm your email' 15"

@@ -334,4 +334,7 @@ export const fr: Dict = {
   'pay.nothing': 'Aucun abonnement actif trouvé.',
   'pay.manage': 'Gérer l’abonnement',
   'pay.legal': 'Le paiement est débité sur ton compte Google Play. L’abonnement se renouvelle automatiquement sauf résiliation au moins 24 h avant la fin de la période, dans Google Play → Abonnements.',
+  'intro.go': 'Commencer',
+  'guest.note': 'Tu utilises WhoIsFree sans e-mail. Ton profil est lié à ce téléphone : si tu te déconnectes ou désinstalles l’app, il ne pourra pas être récupéré.',
+  'guest.leaveWarn': 'Sans e-mail, ce profil ne pourra pas être récupéré après déconnexion. Continuer ?',
 };

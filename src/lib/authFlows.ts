@@ -14,6 +14,11 @@ export async function signIn(email: string, password: string) {
   const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
   if (error) throw error;
 }
+/** Use the app without email: anonymous Supabase session (secure, kept in the Android Keystore). */
+export async function startGuest() {
+  const { error } = await supabase.auth.signInAnonymously();
+  if (error) throw error;
+}
 /** Sends the confirmation email again. */
 export async function resendConfirmation(email: string) {
   const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase(), options: { emailRedirectTo: AUTH_REDIRECT } });
