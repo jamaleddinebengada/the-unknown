@@ -6,15 +6,20 @@ UI="python3 scripts/ui.py"
 mkdir -p screens; R=e2e-report.txt; : > $R
 pass() { echo "PASS  $*" | tee -a $R; }
 fail() { echo "FAIL  $*" | tee -a $R; }
-step() { if eval "$2" >> e2e.log 2>&1; then pass "$1"; else fail "$1"; fi; }
-link() { adb shell am start -W -a android.intent.action.VIEW -d "$1" $PKG > /dev/null; sleep 5; }
+step() { calm; if eval "$2" >> e2e.log 2>&1; then pass "$1"; else fail "$1"; fi; }
+link() { adb shell am start -W -a android.intent.action.VIEW -d "$1" $PKG > /dev/null; sleep 5; calm; }
 
+# The emulator's own launcher sometimes shows "isn't responding" dialogs that cover the app: hide system error dialogs.
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put global anr_show_background 0 || true
+calm() { adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1; python3 scripts/ui.py tapif 'Wait' > /dev/null 2>&1; true; }
+sleep 20; calm
 adb install -r whoisfree.apk >> e2e.log 2>&1 && pass "install APK" || fail "install APK"
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 14
-$UI shot screens/01-onboarding-1.png
+calm; $UI shot screens/01-onboarding-1.png
 step "onboarding shows" "$UI expect 'Discover your city' 40"
-for i in 2 3 4; do adb shell input swipe 900 900 150 900 250; sleep 3; $UI shot screens/0$i-onboarding-$i.png; done
+for i in 2 3 4; do calm; adb shell input swipe 900 900 150 900 250; sleep 3; $UI shot screens/0$i-onboarding-$i.png; done
 step "last onboarding slide" "$UI expect 'Safe by design' 10"
 step "open sign-up" "$UI tap 'Create my account'"; sleep 4
 $UI shot screens/05-sign-up.png

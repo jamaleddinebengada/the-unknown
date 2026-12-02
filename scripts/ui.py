@@ -38,6 +38,9 @@ if cmd == 'tap':
     p = wait_for(args[0], exact=len(args) > 1 and args[1] == 'exact')
     if not p: print(f'NOT FOUND: {args[0]}'); sys.exit(1)
     sh('shell', 'input', 'tap', str(p[0]), str(p[1])); print(f'tapped {args[0]} at {p}')
+elif cmd == 'tapif':
+    p = find(args[0], exact=True)
+    if p: sh('shell', 'input', 'tap', str(p[0]), str(p[1])); print('dismissed')
 elif cmd == 'type':  # type <field-index> <text>
     e = edits(); i = int(args[0])
     if len(e) <= i: print(f'no EditText #{i} (found {len(e)})'); sys.exit(1)
