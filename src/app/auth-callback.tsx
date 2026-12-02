@@ -27,7 +27,8 @@ export default function AuthCallback() {
     completeRedirect(url).then((r) => {
       if (r.ok) { if (r.type === 'recovery') setState('recovery'); else router.replace('/'); return; }
       setDetail(r.error ?? null);
-      setState(r.code === 'otp_expired' || /expired|invalid/i.test(r.error ?? '') ? 'expired' : 'failed');
+      // Supabase reports expired / reused links as error=access_denied (+ error_code=otp_expired)
+      setState(r.code === 'otp_expired' || r.error === 'access_denied' || /expired|invalid/i.test(r.error ?? '') ? 'expired' : 'failed');
     });
   }, [url, router]);
   return (
@@ -38,7 +39,7 @@ export default function AuthCallback() {
         <View style={s.card}>
           <Ionicons name="time-outline" size={30} color={colors.text} />
           <Text style={s.h}>{state === 'expired' ? t('auth.linkExpired') : t('auth.linkFailed')}</Text>
-          {detail && state === 'failed' ? <Text style={s.p}>{friendlyError(new Error(detail))}</Text> : null}
+          {detail && state === 'failed' && friendlyError(new Error(detail)) !== detail ? <Text style={s.p}>{friendlyError(new Error(detail))}</Text> : null}
           <GradientButton label={t('auth.signIn')} onPress={() => router.replace('/auth/sign-in')} style={{ alignSelf: 'stretch' }} />
           <Text onPress={() => router.replace('/auth/reset')} style={s.link}>{t('auth.forgot')}</Text>
         </View>

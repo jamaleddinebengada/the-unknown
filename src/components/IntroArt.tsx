@@ -16,11 +16,12 @@ function Ring({ size, delay }: { size: number; delay: number }) {
   return <Animated.View style={[{ position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: colors.white }, st]} />;
 }
 function Float({ children, style, delay = 0 }: { children: React.ReactNode; style: object; delay?: number }) {
+  const rm = useReducedMotion();
   const y = useSharedValue(0);
   const reduce = useReducedMotion();
   useEffect(() => { if (!reduce) y.set(withDelay(delay, withRepeat(withTiming(1, { duration: 2200, easing: Easing.inOut(Easing.sin) }), -1, true))); }, [delay, reduce, y]);
   const st = useAnimatedStyle(() => ({ transform: [{ translateY: -6 * y.value }] }));
-  return <Animated.View entering={ZoomIn.delay(150 + delay / 4).springify()} style={[{ position: 'absolute' }, style, st]}>{children}</Animated.View>;
+  return <Animated.View entering={rm ? undefined : ZoomIn.delay(150 + delay / 4).springify()} style={[{ position: 'absolute' }, style, st]}>{children}</Animated.View>;
 }
 const Person = ({ size = 58, live }: { size?: number; live?: boolean }) => (
   <View style={[a.person, { width: size, height: size, borderRadius: size / 2 }]}>
@@ -34,6 +35,7 @@ const Pill = ({ icon, text, green }: { icon: keyof typeof Ionicons.glyphMap; tex
 
 /** Vector illustrations for the four onboarding slides (no emoji, no stock photos). */
 export function IntroArt({ index, size }: { index: number; size: number }) {
+  const rm = useReducedMotion();
   const c = size / 2;
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
@@ -41,7 +43,7 @@ export function IntroArt({ index, size }: { index: number; size: number }) {
       <View style={[a.core, { width: size * 0.62, height: size * 0.62, borderRadius: size * 0.31 }]} />
       {index === 0 && (
         <>
-          <Animated.View entering={FadeIn}><LogoMark size={size * 0.3} bg={colors.white} /></Animated.View>
+          <Animated.View entering={rm ? undefined : FadeIn}><LogoMark size={size * 0.3} bg={colors.white} /></Animated.View>
           <Float style={{ left: c - size * 0.46, top: size * 0.1 }}><Person live /></Float>
           <Float style={{ right: c - size * 0.48, top: size * 0.3 }} delay={400}><Person size={50} live /></Float>
           <Float style={{ left: c - size * 0.34, bottom: size * 0.06 }} delay={800}><Person size={46} /></Float>
@@ -52,20 +54,20 @@ export function IntroArt({ index, size }: { index: number; size: number }) {
         <>
           <Float style={{ left: c - size * 0.36, top: c - 40 }}><Person size={78} live /></Float>
           <Float style={{ right: c - size * 0.36, top: c - 40 }} delay={500}><Person size={78} live /></Float>
-          <Animated.View entering={ZoomIn.delay(500).springify()} style={a.bubble}><Ionicons name="chatbubbles" size={30} color={colors.text} /></Animated.View>
+          <Animated.View entering={rm ? undefined : ZoomIn.delay(500).springify()} style={a.bubble}><Ionicons name="chatbubbles" size={30} color={colors.text} /></Animated.View>
           <Float style={{ bottom: size * 0.08 }} delay={200}><Pill icon="checkmark-circle" text={t('intro.pill.match')} /></Float>
         </>
       )}
       {index === 2 && (
         <View style={a.grid}>
           {['coffee', 'padel', 'hiking', 'cinema', 'football', 'travel', 'gaming', 'networking', 'music'].map((id, k) => (
-            <Animated.View key={id} entering={ZoomIn.delay(80 * k).springify()} style={a.tile}><CatIcon id={id} size={size * 0.1} /></Animated.View>
+            <Animated.View key={id} entering={rm ? undefined : ZoomIn.delay(80 * k).springify()} style={a.tile}><CatIcon id={id} size={size * 0.1} /></Animated.View>
           ))}
         </View>
       )}
       {index === 3 && (
         <>
-          <Animated.View entering={ZoomIn.springify()} style={a.shield}><MaterialCommunityIcons name="shield-check" size={size * 0.18} color={colors.text} /></Animated.View>
+          <Animated.View entering={rm ? undefined : ZoomIn.springify()} style={a.shield}><MaterialCommunityIcons name="shield-check" size={size * 0.18} color={colors.text} /></Animated.View>
           <Float style={{ left: size * 0.02, top: size * 0.16 }}><Pill icon="navigate-circle" text={t('intro.pill.area')} /></Float>
           <Float style={{ right: size * 0.02, bottom: size * 0.16 }} delay={500}><Pill icon="time" text={t('intro.pill.expires')} /></Float>
         </>

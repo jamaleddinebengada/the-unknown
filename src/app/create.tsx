@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts } from '@/constants/theme';
 import { t, type TKey } from '@/i18n';
@@ -16,15 +16,16 @@ const ITEMS: { key: TKey; icon: keyof typeof Ionicons.glyphMap; color: string; t
 
 /** Animated action menu behind the centre tab button. */
 export default function Create() {
+  const rm = useReducedMotion();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   return (
-    <Animated.View entering={FadeIn.duration(160)} style={s.backdrop}>
+    <Animated.View entering={rm ? undefined : FadeIn.duration(160)} style={s.backdrop}>
       <Pressable style={StyleSheet.absoluteFill} onPress={() => router.back()} accessibilityLabel={t('common.cancel')} />
       <View style={[s.sheet, { paddingBottom: insets.bottom + 18 }]}>
         <Text style={s.title}>{t('create.title')}</Text>
         {ITEMS.map((it, i) => (
-          <Animated.View key={it.key} entering={FadeInDown.delay(40 + i * 50).springify().damping(16)}>
+          <Animated.View key={it.key} entering={rm ? undefined : FadeInDown.delay(40 + i * 50).springify().damping(16)}>
             <Pressable onPress={() => { haptic.tap(); router.back(); setTimeout(() => router.push(it.to as never), 60); }} style={({ pressed }) => [s.item, pressed && { backgroundColor: colors.bg }]} accessibilityRole="button">
               <View style={[s.icon, { backgroundColor: it.color }]}><Ionicons name={it.icon} size={22} color={colors.text} /></View>
               <Text style={s.label}>{t(it.key)}</Text>

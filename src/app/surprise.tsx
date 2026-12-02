@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeInDown, ZoomIn, useReducedMotion } from 'react-native-reanimated';
 import { useToast } from '@/components/Overlay';
 import { Screen, StackHeader } from '@/components/Screen';
 import { GradientButton } from '@/components/ui';
@@ -15,6 +15,7 @@ import { useCategories } from '@/lib/useCategories';
 
 /** Picks a real activity or free people nearby that fit the time, budget and distance. Never invents anything. */
 export default function Surprise() {
+  const rm = useReducedMotion();
   const router = useRouter();
   const toast = useToast();
   const { width } = useWindowDimensions();
@@ -40,9 +41,9 @@ export default function Surprise() {
         <View style={s.wrap}>{[5, 10, 25, 50].map((d) => <Chip key={d} label={`${d} km`} on={km === d} onPress={() => setKm(d)} />)}</View>
         <GradientButton icon="sparkles" label={t('surprise.find')} loading={busy} onPress={find} style={{ marginTop: 8 }} />
         {busy && <ActivityIndicator color={colors.text} />}
-        {res && !res.activity && res.people.length === 0 && <Animated.Text entering={FadeInDown} style={s.none}>{t('surprise.nothing')}</Animated.Text>}
+        {res && !res.activity && res.people.length === 0 && <Animated.Text entering={rm ? undefined : FadeInDown} style={s.none}>{t('surprise.nothing')}</Animated.Text>}
         {res?.activity && (
-          <Animated.View entering={ZoomIn.springify()}>
+          <Animated.View entering={rm ? undefined : ZoomIn.springify()}>
             <ActivityCard a={res.activity} cat={map.get(res.activity.category)} onPress={() => router.push({ pathname: '/activity/[id]', params: { id: res.activity!.id } })} />
             <Text style={s.safety}>{t('act.safety')}</Text>
           </Animated.View>

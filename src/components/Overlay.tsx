@@ -1,22 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutUp, SlideInDown, SlideOutDown } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutUp, SlideInDown, SlideOutDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { T } from './ui';
 
 /* ---------------- BottomSheet ---------------- */
 export function BottomSheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode }) {
+  const rm = useReducedMotion();
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
       {visible && (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
-          <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(150)} style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]}>
+          <Animated.View entering={rm ? undefined : FadeIn.duration(180)} exiting={rm ? undefined : FadeOut.duration(150)} style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]}>
             <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={onClose} />
           </Animated.View>
-          <Animated.View entering={SlideInDown.springify().damping(20)} exiting={SlideOutDown.duration(180)}
+          <Animated.View entering={rm ? undefined : SlideInDown.springify().damping(20)} exiting={rm ? undefined : SlideOutDown.duration(180)}
             style={[styles.sheet, { paddingBottom: insets.bottom + spacing.md }]}>
             <View style={styles.grabber} />
             {title && <T v="cardTitle" style={{ marginBottom: spacing.md }}>{title}</T>}
@@ -43,6 +44,7 @@ const ToastCtx = createContext<(msg: string, kind?: ToastKind) => void>(() => {}
 export const useToast = () => useContext(ToastCtx);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const rm = useReducedMotion();
   const [toast, setToast] = useState<{ msg: string; kind: ToastKind; id: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const insets = useSafeAreaInsets();
@@ -57,7 +59,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={show}>
       {children}
       {toast && (
-        <Animated.View key={toast.id} entering={FadeInDown.springify().damping(18)} exiting={FadeOutUp.duration(200)}
+        <Animated.View key={toast.id} entering={rm ? undefined : FadeInDown.springify().damping(18)} exiting={rm ? undefined : FadeOutUp.duration(200)}
           pointerEvents="none" style={[styles.toast, { top: insets.top + 8 }]} accessibilityLiveRegion="polite">
           <Ionicons name={icon} size={18} color={tint} />
           <Text style={styles.toastLabel}>{toast.msg}</Text>

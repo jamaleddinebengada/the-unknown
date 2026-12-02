@@ -3,7 +3,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { IntroArt } from '@/components/IntroArt';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GradientButton } from '@/components/ui';
@@ -31,10 +30,10 @@ export default function Intro() {
             <LinearGradient colors={[colors.primary, '#FFE45C']} style={[s.art, { height: artH + insets.top, paddingTop: insets.top }]}>
               {i === index ? <IntroArt index={index} size={Math.min(width - 48, artH - 30)} /> : null}
             </LinearGradient>
-            <Animated.View entering={FadeInDown.delay(100)} style={s.copy}>
+            <View style={s.copy}>
               <Text style={s.title}>{t(`intro.${index + 1}.title` as TKey)}</Text>
               <Text style={s.body}>{t(`intro.${index + 1}.body` as TKey)}</Text>
-            </Animated.View>
+            </View>
           </View>
         )} />
       <View style={[s.footer, { paddingBottom: insets.bottom + 16 }]}>

@@ -5,7 +5,7 @@ import {
   ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View,
   type PressableProps, type StyleProp, type TextInputInstance, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, FadeIn } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { colors, fonts, glow, gradients, radius, spacing, type } from '@/constants/theme';
 import { haptic } from '@/utils/format';
 import { GlassCard, GlowRing, Shimmer } from './Effects';
@@ -180,8 +180,9 @@ export const TextField = forwardRef<TextInputInstance, TextInputProps & { label?
 export function EmptyState({ icon = 'planet-outline', title, body, action, onAction }: {
   icon?: keyof typeof Ionicons.glyphMap; title: string; body?: string; action?: string; onAction?: () => void;
 }) {
+  const rm = useReducedMotion();
   return (
-    <Animated.View entering={FadeIn.duration(400)} style={s.empty}>
+    <Animated.View entering={rm ? undefined : FadeIn.duration(400)} style={s.empty}>
       <GlowRing size={136}>
         <View style={s.emptyOrb}>
           <LinearGradient colors={['rgba(255,214,0,0.55)', 'rgba(255,214,0,0.12)']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 60 }]} />

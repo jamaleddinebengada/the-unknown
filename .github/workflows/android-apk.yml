@@ -93,4 +93,4 @@ jobs:
           files: |
             screens/*.png
             e2e-report.txt
-            logcat.txt
+            e2e-log.txt

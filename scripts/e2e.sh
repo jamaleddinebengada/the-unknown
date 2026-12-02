@@ -7,7 +7,7 @@ mkdir -p screens; R=e2e-report.txt; : > $R
 pass() { echo "PASS  $*" | tee -a $R; }
 fail() { echo "FAIL  $*" | tee -a $R; }
 step() { calm; if eval "$2" >> e2e.log 2>&1; then pass "$1"; else fail "$1"; fi; }
-link() { adb shell am start -W -a android.intent.action.VIEW -d "$1" $PKG > /dev/null; sleep 5; calm; }
+link() { adb shell "am start -W -a android.intent.action.VIEW -d '$1' $PKG" > /dev/null; sleep 5; calm; }
 
 # The emulator's own launcher sometimes shows "isn't responding" dialogs that cover the app: hide system error dialogs.
 adb shell settings put global hide_error_dialogs 1 || true
@@ -18,8 +18,8 @@ adb install -r whoisfree.apk >> e2e.log 2>&1 && pass "install APK" || fail "inst
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 14
 calm; $UI shot screens/01-onboarding-1.png
-step "onboarding shows" "$UI expect 'Discover your city' 40"
-for i in 2 3 4; do calm; adb shell input swipe 900 900 150 900 250; sleep 3; $UI shot screens/0$i-onboarding-$i.png; done
+step "onboarding shows title text" "$UI expect 'Discover your city' 40"
+for i in 2 3 4; do calm; $UI tap 'Continue' >> e2e.log 2>&1; sleep 3; $UI shot screens/0$i-onboarding-$i.png; done
 step "last onboarding slide" "$UI expect 'Safe by design' 10"
 step "open sign-up" "$UI tap 'Create my account'"; sleep 4
 $UI shot screens/05-sign-up.png
@@ -31,8 +31,8 @@ $UI type 0 "e2e.nobody.whoisfree@example.com" >> e2e.log 2>&1; $UI type 1 "Wrong
 adb shell input keyevent 111; sleep 1
 $UI shot screens/06-sign-in-filled.png
 step "submit sign-in" "$UI tap 'Sign in' exact"
+sleep 2; $UI shot screens/07-sign-in-error.png
 step "server rejects wrong password (real Supabase round-trip)" "$UI expect 'Wrong email or password' 20"
-$UI shot screens/07-sign-in-error.png
 
 link "whoisfree://auth/confirm?email=demo%40example.com"
 step "email confirmation screen" "$UI expect 'Confirm your email' 15"
@@ -62,4 +62,4 @@ for p in sorted(glob.glob('screens/*.png')):
 PY
 adb logcat -d > logcat.txt
 if grep -E "FATAL EXCEPTION|ReactNativeJS.*(Error|Exception)" logcat.txt | grep -i whoisfree -m 5 >> $R; then fail "errors in logcat (see above)"; else pass "no fatal / JS errors in logcat"; fi
-cat $R
+cp e2e.log e2e-log.txt 2>/dev/null; cat $R

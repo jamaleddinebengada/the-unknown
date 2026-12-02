@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated, { ZoomIn, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet, SheetAction, useToast } from '@/components/Overlay';
 import { ReportSheet, type ReportTarget } from '@/components/ReportSheet';
@@ -22,6 +22,7 @@ import { CatIcon } from '@/components/CatIcon';
 
 /** Public profile: photos, live availability, why you match (real shared data only), request / chat. */
 export default function PersonScreen() {
+  const rm = useReducedMotion();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const toast = useToast();
@@ -147,7 +148,7 @@ export default function PersonScreen() {
       <ReportSheet target={reportT} onClose={() => setReportT(null)} />
       <Modal visible={!!match} transparent animationType="fade" onRequestClose={() => setMatch(null)}>
         <View style={s.matchBg}>
-          <Animated.View entering={ZoomIn.springify().damping(12)} style={s.matchCard}>
+          <Animated.View entering={rm ? undefined : ZoomIn.springify().damping(12)} style={s.matchCard}>
             <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="sparkles" size={40} color={colors.text} /></View>
             <Text style={s.matchTitle}>{t('person.matchTitle')}</Text>
             <Text style={s.matchBody}>{t('person.matchBody')}</Text>

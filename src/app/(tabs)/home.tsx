@@ -3,7 +3,7 @@ import { CatIcon } from '@/components/CatIcon';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useToast } from '@/components/Overlay';
 import { IconButton, Skeleton } from '@/components/ui';
@@ -20,6 +20,7 @@ import { useCategories } from '@/lib/useCategories';
 
 /** Home: greeting, I'M FREE NOW, who is free, live activities, categories, tonight. */
 export default function Home() {
+  const rm = useReducedMotion();
   const router = useRouter();
   const toast = useToast();
   const insets = useSafeAreaInsets();
@@ -119,7 +120,7 @@ export default function Home() {
             <Pressable onPress={() => router.push('/activity/new')} style={[s.pad]}><View style={s.empty}><Text style={s.emptyTitle}>{t('home.noActivities')}</Text><Text style={[s.emptyBody, { color: colors.accent, fontFamily: fonts.bold }]}>+ {t('home.createFirst')}</Text></View></Pressable>
           ) : (
             <FlatList horizontal data={acts ?? []} keyExtractor={(a) => a.id} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
-              renderItem={({ item, index }) => <Animated.View entering={FadeInDown.delay(index * 60)}><ActivityCard a={item} cat={map.get(item.category)} width={width * 0.68} onPress={() => router.push({ pathname: '/activity/[id]', params: { id: item.id } })} /></Animated.View>} />
+              renderItem={({ item, index }) => <Animated.View entering={rm ? undefined : FadeInDown.delay(index * 60)}><ActivityCard a={item} cat={map.get(item.category)} width={width * 0.68} onPress={() => router.push({ pathname: '/activity/[id]', params: { id: item.id } })} /></Animated.View>} />
           )}
           {tonight.length > 0 && (
             <>
