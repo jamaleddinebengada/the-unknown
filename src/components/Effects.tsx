@@ -15,11 +15,13 @@ import { seeded } from '@/utils/format';
 const Blob = memo(function Blob({ color, size, x, y, dx, dy, dur, delay, opacity }: {
   color: string; size: number; x: number; y: number; dx: number; dy: number; dur: number; delay: number; opacity: number;
 }) {
+  const reduce = useReducedMotion();
   const t = useSharedValue(0);
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   useEffect(() => {
+    if (reduce) return;
     t.value = withDelay(delay, withRepeat(withTiming(1, { duration: dur, easing: Easing.inOut(Easing.sin) }), -1, true));
-  }, [t, dur, delay]);
+  }, [t, dur, delay, reduce]);
   const a = useAnimatedStyle(() => ({
     transform: [
       { translateX: interpolate(t.value, [0, 1], [0, dx]) },
@@ -44,10 +46,12 @@ const Blob = memo(function Blob({ color, size, x, y, dx, dy, dur, delay, opacity
 });
 
 const Spark = memo(function Spark({ x, y, s, delay, dur }: { x: number; y: number; s: number; delay: number; dur: number }) {
+  const reduce = useReducedMotion();
   const o = useSharedValue(0);
   useEffect(() => {
+    if (reduce) return;
     o.value = withDelay(delay, withRepeat(withSequence(withTiming(1, { duration: dur }), withTiming(0.1, { duration: dur })), -1));
-  }, [o, delay, dur]);
+  }, [o, delay, dur, reduce]);
   const a = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ translateY: -6 * o.value }] }));
   return <Animated.View style={[{ position: 'absolute', left: x, top: y, width: s, height: s, borderRadius: s, backgroundColor: s > 2.4 ? '#168AF7' : '#EAF5FF' }, a]} />;
 });
@@ -119,9 +123,10 @@ export function GradientText({ text, size = 30, colors: g = ['#FF5277', '#FF8C73
  * Shimmer — light sweep used by skeleton loaders.
  * ===================================================================== */
 export function Shimmer({ style }: { style?: StyleProp<ViewStyle> }) {
+  const reduce = useReducedMotion();
   const { width } = useWindowDimensions();
   const x = useSharedValue(-1);
-  useEffect(() => { x.value = withRepeat(withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.quad) }), -1); }, [x]);
+  useEffect(() => { if (!reduce) x.value = withRepeat(withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.quad) }), -1); }, [x, reduce]);
   const a = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * width }] }));
   return (
     <View style={[{ overflow: 'hidden', backgroundColor: '#ECE9FB' }, style]}>
@@ -172,9 +177,10 @@ export function HeartBurst({ trigger, size = 90 }: { trigger: number; size?: num
 export function GlowRing({ size, children, speed = 6000, thickness = 2.5, colors: g = ['#FFD600', '#FFE24D', '#4263EB'] }: {
   size: number; children?: ReactNode; speed?: number; thickness?: number; colors?: readonly string[];
 }) {
+  const reduce = useReducedMotion();
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const r = useSharedValue(0);
-  useEffect(() => { r.value = withRepeat(withTiming(360, { duration: speed, easing: Easing.linear }), -1); }, [r, speed]);
+  useEffect(() => { if (!reduce) r.value = withRepeat(withTiming(360, { duration: speed, easing: Easing.linear }), -1); }, [r, speed, reduce]);
   const a = useAnimatedStyle(() => ({ transform: [{ rotate: `${r.value}deg` }] }));
   const R = size / 2 - thickness;
   return (
@@ -198,8 +204,9 @@ export function GlowRing({ size, children, speed = 6000, thickness = 2.5, colors
  * PulseDot — breathing glow (online / live indicators).
  * ===================================================================== */
 export function PulseDot({ color = colors.success, size = 10 }: { color?: string; size?: number }) {
+  const reduce = useReducedMotion();
   const p = useSharedValue(0);
-  useEffect(() => { p.value = withRepeat(withTiming(1, { duration: 1600, easing: Easing.out(Easing.quad) }), -1); }, [p]);
+  useEffect(() => { if (!reduce) p.value = withRepeat(withTiming(1, { duration: 1600, easing: Easing.out(Easing.quad) }), -1); }, [p, reduce]);
   const a = useAnimatedStyle(() => ({ opacity: 1 - p.value, transform: [{ scale: 1 + p.value * 1.8 }] }));
   return (
     <View style={{ width: size, height: size }}>

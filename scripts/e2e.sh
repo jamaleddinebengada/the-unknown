@@ -78,7 +78,7 @@ if [ -n "${EMAIL:-}" ]; then
     adb shell am force-stop $PKG; sleep 2; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 12
     step "close + reopen → still signed in (session restored)" "$UI expect 'Create your profile' 30"
     $UI shot screens/23-session-restored.png
-    step "log out (real sign-out button)" "$UI tap 'Sign out' exact"; sleep 4
+    step "log out (real sign-out button)" "$UI tapid setup-signout"; sleep 5
     step "after logout → onboarding" "$UI expect 'Discover your city' 30"
     link "whoisfree://auth/sign-in"
     $UI typeid si-email "$EMAIL" >> e2e.log 2>&1; $UI typeid si-pass "$PW" >> e2e.log 2>&1
@@ -90,14 +90,14 @@ if [ -n "${EMAIL:-}" ]; then
     $UI tapid setup-next >> e2e.log 2>&1; sleep 4
     step "profile step saved → interests" "$UI expect 'Languages you speak' 20"
     for c in Coffee Padel Hiking; do $UI tap "$c" >> e2e.log 2>&1; done
-    $UI tap 'Français' >> e2e.log 2>&1 || $UI tap 'English' >> e2e.log 2>&1
+    $UI tap 'Français' exact >> e2e.log 2>&1 || { adb shell input swipe 540 1500 540 900 300; sleep 1; $UI tap 'Français' exact >> e2e.log 2>&1; }
     $UI tapid interests-next >> e2e.log 2>&1; sleep 4
     step "interests saved → location step" "$UI tap 'Later' exact"; sleep 8
     $UI shot screens/25-home.png
-    step "home screen reached" "$UI expect 'Chat anytime' 20 || $UI expect 'free' 5"
+    step "home screen reached" "$UI expect 'Radar' 25"
     adb shell am force-stop $PKG; sleep 2; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 12
     $UI shot screens/26-home-after-restart.png
-    step "reopen → straight to home (session + profile persisted)" "$UI expect 'Profile' 20"
+    step "reopen → straight to home (session + profile persisted)" "$UI expect 'Radar' 25"
     adb shell pm clear $PKG > /dev/null 2>&1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 10
     link "whoisfree://auth/reset"
     $UI typeid reset-email "$EMAIL" >> e2e.log 2>&1

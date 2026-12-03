@@ -80,7 +80,7 @@ export default function SetupProfile() {
       <View style={s.wrap}>{GENDERS.map((g) => <Chip key={g} label={t(`setup.${g}` as TKey)} on={gender === g} onPress={() => setGender(gender === g ? null : g)} />)}</View>
       <Label>{t('setup.bio')}</Label>
       <TextField value={bio} onChangeText={setBio} maxLength={300} multiline placeholder={t('setup.bioHint')} style={{ minHeight: 70, textAlignVertical: 'top' }} />
-      <Text onPress={signOut} style={s.out}>{t('settings.signOut')}</Text>
+      <Text testID="setup-signout" onPress={signOut} style={s.out}>{t('settings.signOut')}</Text>
       <PhotoSourceSheet visible={sheet} onClose={() => setSheet(false)} onPick={pick} />
     </SetupFrame>
   );
