@@ -23,6 +23,7 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
       <Stack.Screen name="index" options={{ animation: 'fade' }} />
       <Stack.Screen name="auth-callback" options={{ animation: 'fade' }} />
+      <Stack.Screen name="auth/callback" options={{ animation: 'fade' }} />
       <Stack.Screen name="legal/[doc]" />
       <Stack.Screen name="language" />
       <Stack.Protected guard={!signedIn}>

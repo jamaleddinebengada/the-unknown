@@ -1,0 +1,54 @@
+# Auth settings for the WhoIsFree Supabase project (apply with `supabase config push`, or copy into the dashboard).
+# Do NOT push this to THE UNKNOWN's project: site_url would change for THE UNKNOWN too.
+project_id = "whoisfree"
+
+[auth]
+site_url = "whoisfree://auth/callback"
+additional_redirect_urls = ["whoisfree://**"]
+enable_signup = true
+enable_anonymous_sign_ins = true
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+
+[auth.rate_limit]
+email_sent = 30          # per hour — only possible with custom SMTP (built-in mailer is capped very low)
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+double_confirm_changes = true
+secure_password_change = true
+max_frequency = "60s"
+otp_expiry = 86400
+minimum_password_length = 8
+password_requirements = "letters_digits"
+
+[auth.email.template.confirmation]
+subject = "Confirm your WhoIsFree email"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset your WhoIsFree password"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your new WhoIsFree email"
+content_path = "./supabase/templates/email_change.html"
+
+# Custom SMTP (Resend: smtp.resend.com:465, user "resend"; Brevo: smtp-relay.brevo.com:587).
+# Credentials come from environment variables only — never commit them.
+[auth.email.smtp]
+enabled = true
+host = "env(WIF_SMTP_HOST)"
+port = 465
+user = "env(WIF_SMTP_USER)"
+pass = "env(WIF_SMTP_PASS)"
+admin_email = "env(WIF_SMTP_FROM)"
+sender_name = "WhoIsFree"
+
+[auth.external.google]
+enabled = false          # set true once a Google OAuth client exists
+client_id = "env(WIF_GOOGLE_CLIENT_ID)"
+secret = "env(WIF_GOOGLE_SECRET)"
+skip_nonce_check = false

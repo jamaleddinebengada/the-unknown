@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as IntentLauncher from 'expo-intent-launcher';
+import { AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AuthFrame } from '@/components/AuthForm';
 import { useToast } from '@/components/Overlay';
 import { GradientButton } from '@/components/ui';
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/i18n';
-import { pendingEmail, resendConfirmation, tryFinishSignup } from '@/lib/authFlows';
+import { canResend, noteResend, pendingEmail, resendConfirmation, tryFinishSignup } from '@/lib/authFlows';
 import { friendlyError } from '@/lib/supabase';
 import { haptic } from '@/utils/format';
 
@@ -43,6 +44,12 @@ export default function Confirm() {
   }, [check]);
   useEffect(() => { if (cool <= 0) return; const id = setTimeout(() => setCool((c) => c - 1), 1000); return () => clearTimeout(id); }, [cool]);
 
+  const openMail = async () => {
+    try {
+      if (Platform.OS === 'android') await IntentLauncher.startActivityAsync('android.intent.action.MAIN', { category: 'android.intent.category.APP_EMAIL', flags: 0x10000000 });
+      else await Linking.openURL('message://');
+    } catch { toast(t('confirm.noMailApp'), 'info'); }
+  };
   return (
     <AuthFrame title={t('confirm.title')} subtitle={t('confirm.body', { email })} icon="mail-unread-outline">
       <View style={s.steps}>
@@ -50,16 +57,21 @@ export default function Confirm() {
           <View key={k} style={s.step}><View style={s.num}><Text style={s.numT}>{i + 1}</Text></View><Text style={s.stepT}>{t(k)}</Text></View>
         ))}
       </View>
+      <Pressable onPress={openMail} style={s.ghost} accessibilityRole="button"><Ionicons name="mail-open-outline" size={18} color={colors.text} /><Text style={s.ghostT}>{t('confirm.openMail')}</Text></Pressable>
       <GradientButton icon="checkmark-circle" label={t('confirm.check')} loading={busy} onPress={() => check(false)} />
       <Pressable disabled={cool > 0 || !email} style={[s.ghost, (cool > 0 || !email) && { opacity: 0.5 }]} accessibilityRole="button"
-        onPress={async () => { try { await resendConfirmation(email); setCool(60); toast(t('confirm.resent'), 'success'); } catch (e) { toast(friendlyError(e), 'error'); } }}>
+        onPress={async () => {
+          const wait = canResend(email);
+          if (wait > 0) { toast(t('confirm.resendLimit', { min: Math.ceil(wait / 60) }), 'info'); return; }
+          try { await resendConfirmation(email); noteResend(email); setCool(60); toast(t('confirm.resent'), 'success'); } catch (e) { toast(friendlyError(e), 'error'); }
+        }}>
         <Ionicons name="refresh" size={18} color={colors.text} />
         <Text style={s.ghostT}>{cool > 0 ? t('confirm.resendIn', { s: cool }) : t('confirm.resend')}</Text>
       </Pressable>
       <Text style={s.hint}>{t('confirm.spam')}</Text>
       <View style={s.links}>
-        <Text onPress={() => router.replace('/auth/sign-up')} style={s.link}>{t('confirm.wrongEmail')}</Text>
-        <Text onPress={() => router.replace('/auth/sign-in')} style={s.link}>{t('confirm.signInManually')}</Text>
+        <Text onPress={() => router.replace({ pathname: '/auth/sign-up', params: { email } })} style={s.link}>{t('confirm.wrongEmail')}</Text>
+        <Text onPress={() => router.replace('/auth/sign-in')} style={s.link}>{t('confirm.backToLogin')}</Text>
       </View>
     </AuthFrame>
   );

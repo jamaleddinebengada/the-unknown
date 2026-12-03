@@ -46,6 +46,7 @@ export default function Intro() {
         {last ? (
           <>
             <GradientButton label={t('intro.go')} arrow loading={starting} onPress={async () => { setStarting(true); try { await startGuest(); router.replace('/'); } catch (e) { toast(friendlyError(e), 'error'); } finally { setStarting(false); } }} />
+            <Pressable onPress={() => router.push('/auth/sign-up')} style={s.emailBtn} accessibilityRole="button"><Ionicons name="mail-outline" size={18} color={colors.text} /><Text style={s.emailT}>{t('intro.withEmail')}</Text></Pressable>
             <Pressable onPress={() => router.push('/auth/sign-in')} style={{ alignSelf: 'center', padding: 8 }}><Text style={s.link}>{t('intro.signIn')}</Text></Pressable>
             <Text style={s.legal}>{t('intro.adults')}</Text>
           </>
@@ -64,6 +65,8 @@ export default function Intro() {
 }
 
 const s = StyleSheet.create({
+  emailBtn: { height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.white },
+  emailT: { fontFamily: fonts.bold, fontSize: 15, color: colors.text },
   art: { alignItems: 'center', justifyContent: 'center', borderBottomLeftRadius: 36, borderBottomRightRadius: 36 },
   copy: { paddingHorizontal: 28, paddingTop: 28, gap: 10 },
   title: { fontFamily: fonts.extrabold, fontSize: 32, color: colors.text, letterSpacing: -0.8 },

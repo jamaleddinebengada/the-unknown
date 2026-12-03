@@ -4,6 +4,7 @@ import { GradientButton } from '@/components/ui';
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
+import { friendlyError } from '@/lib/supabase';
 
 /** Entry: sends people to the intro, profile setup or Home. */
 export default function Index() {
@@ -15,7 +16,7 @@ export default function Index() {
       {bootError ? (
         <>
           <Text style={s.h}>WhoIsFree</Text>
-          <Text style={s.p}>{bootError.includes('function') || bootError.includes('does not exist') ? t('server.notReady') : bootError}</Text>
+          <Text style={s.p}>{bootError.includes('function') || bootError.includes('does not exist') ? t('server.notReady') : friendlyError(new Error(bootError))}</Text>
           <GradientButton label={t('common.retry')} onPress={() => refresh()} style={{ alignSelf: 'stretch' }} />
           <Text onPress={signOut} style={s.link}>{t('settings.signOut')}</Text>
         </>

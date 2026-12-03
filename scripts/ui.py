@@ -9,19 +9,21 @@ def dump():
     sh('shell', 'uiautomator', 'dump', '/sdcard/ui.xml', check=False)
     return ET.fromstring(sh('shell', 'cat', '/sdcard/ui.xml') or '<x/>')
 
-def find(text, exact=False):
+def find(text, exact=False, last=False):
+    hits = []
     for n in dump().iter('node'):
         for attr in ('text', 'content-desc'):
             v = n.get(attr) or ''
             if (v == text) if exact else (text.lower() in v.lower()):
                 x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
-                return (x1 + x2) // 2, (y1 + y2) // 2
-    return None
+                hits.append(((x1 + x2) // 2, (y1 + y2) // 2))
+                if not last: return hits[0]
+    return hits[-1] if hits else None
 
-def wait_for(text, timeout=30, exact=False):
+def wait_for(text, timeout=30, exact=False, last=False):
     end = time.time() + timeout
     while time.time() < end:
-        p = find(text, exact)
+        p = find(text, exact, last)
         if p: return p
         time.sleep(1.5)
     return None
@@ -35,7 +37,7 @@ def edits():
 
 cmd, *args = sys.argv[1:]
 if cmd == 'tap':
-    p = wait_for(args[0], exact=len(args) > 1 and args[1] == 'exact')
+    p = wait_for(args[0], exact='exact' in args[1:], last='last' in args[1:])
     if not p: print(f'NOT FOUND: {args[0]}'); sys.exit(1)
     sh('shell', 'input', 'tap', str(p[0]), str(p[1])); print(f'tapped {args[0]} at {p}')
 elif cmd == 'tapif':

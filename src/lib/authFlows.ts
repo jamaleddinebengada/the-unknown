@@ -2,13 +2,15 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from './supabase';
 
-export const AUTH_REDIRECT = Linking.createURL('auth-callback');
+export const AUTH_REDIRECT = Linking.createURL('auth/callback');
 const consumed = new Set<string>();
 
-export async function signUp(email: string, password: string) {
-  const { data, error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password, options: { emailRedirectTo: AUTH_REDIRECT } });
+export async function signUp(email: string, password: string, firstName?: string) {
+  const { data, error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password, options: { emailRedirectTo: AUTH_REDIRECT, data: firstName ? { first_name: firstName } : undefined } });
   if (error) throw error;
-  return { needsConfirmation: !data.session };
+  // With email-enumeration protection Supabase answers "ok" for an existing address but returns no identity.
+  const alreadyRegistered = !!data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0;
+  return { needsConfirmation: !data.session && !alreadyRegistered, alreadyRegistered };
 }
 export async function signIn(email: string, password: string) {
   const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
@@ -19,6 +21,15 @@ export async function startGuest() {
   const { error } = await supabase.auth.signInAnonymously();
   if (error) throw error;
 }
+/** Client-side resend limit: 60 s between emails, at most 3 per 15 minutes per address (Supabase also limits). Returns seconds to wait. */
+const sends = new Map<string, number[]>();
+export function canResend(email: string, now = Date.now()): number {
+  const list = (sends.get(email) ?? []).filter((x) => now - x < 15 * 60_000);
+  if (list.length && now - list[list.length - 1] < 60_000) return Math.ceil((60_000 - (now - list[list.length - 1])) / 1000);
+  if (list.length >= 3) return Math.ceil((15 * 60_000 - (now - list[0])) / 1000);
+  return 0;
+}
+export function noteResend(email: string, now = Date.now()) { sends.set(email, [...(sends.get(email) ?? []), now]); }
 /** Sends the confirmation email again. */
 export async function resendConfirmation(email: string) {
   const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase(), options: { emailRedirectTo: AUTH_REDIRECT } });
@@ -65,7 +76,10 @@ export async function completeRedirect(url: string): Promise<{ ok: boolean; type
     if (q.code && !consumed.has(q.code)) {
       consumed.add(q.code);
       const { error } = await supabase.auth.exchangeCodeForSession(q.code);
-      if (error) throw error;
+      if (error) {
+        if (/code verifier|code_verifier|flow_state/i.test(error.message)) return { ok: false, type, code: 'verifier_missing', error: error.message };
+        throw error;
+      }
     } else if (q.token_hash && q.type) {
       const { error } = await supabase.auth.verifyOtp({ token_hash: q.token_hash, type: q.type as 'signup' | 'recovery' | 'email' | 'magiclink' | 'invite' | 'email_change' });
       if (error) throw error;
@@ -73,11 +87,13 @@ export async function completeRedirect(url: string): Promise<{ ok: boolean; type
       const { error } = await supabase.auth.setSession({ access_token: q.access_token, refresh_token: q.refresh_token });
       if (error) throw error;
     } else {
+      // no auth parameters: fine if we are already signed in (link opened twice), otherwise the link is unusable
       const { data } = await supabase.auth.getSession();
-      if (!data.session) return { ok: false, type, error: 'Email link is invalid' };
+      if (!data.session) return { ok: false, type, error: 'missing_params' };
     }
     return { ok: true, type };
-  } catch (e) { return { ok: false, type, error: (e as Error).message }; }
+  } catch (e) {
+    if (/already been used|expired|invalid/i.test((e as Error).message)) return { ok: false, type, code: 'otp_expired', error: (e as Error).message }; return { ok: false, type, error: (e as Error).message }; }
 }
 /** Google sign-in (needs the Google provider enabled in Supabase). */
 export async function google() {

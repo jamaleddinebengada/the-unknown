@@ -21,13 +21,20 @@ const AuthCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useAuth = () => useContext(AuthCtx);
 
 /** Email / Google accounts (persisted securely by supabase-js) + the WhoIsFree profile bootstrap. */
+/** supabase-js marks network problems as AuthRetryableFetchError (status 0). */
+export function isNetworkError(e: unknown): boolean {
+  const x = e as { name?: string; status?: number; message?: string } | null;
+  return !!x && (x.name === 'AuthRetryableFetchError' || x.status === 0 || /network request failed|failed to fetch|fetch failed|timed? ?out/i.test(x.message ?? ''));
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [boot, setBoot] = useState<Boot | null>(null);
   const [bootError, setBootError] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
-  const isAuthError = (m: string) => /JWT|refresh token|refresh_token|not_authenticated|invalid claim|session/i.test(m);
+  // Only a token the server really rejects counts as an auth problem. Network failures never sign anyone out.
+  const isAuthError = (m: string) => /JWT expired|invalid JWT|not_authenticated|invalid claim|bad_jwt/i.test(m);
 
   const refresh = useCallback(async () => {
     try {
@@ -40,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // token rejected → try one refresh; if the refresh token is gone too, sign out cleanly
         const { error } = await supabase.auth.refreshSession();
         if (!error) { try { const b = await bootstrap(); setBoot(b); setBootError(null); return b; } catch { /* fall through */ } }
+        else if (isNetworkError(error)) { setBootError('Network request failed'); return null; }
         await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
         setExpired(true); setBoot(null); setBootError(null);
         return null;
@@ -52,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isSupabaseConfigured) { setReady(true); return; }
     supabase.auth.getSession().then(async ({ data, error }) => {
-      if (error) { await supabase.auth.signOut({ scope: 'local' }).catch(() => {}); setExpired(true); setReady(true); return; }
+      if (error && !isNetworkError(error)) { await supabase.auth.signOut({ scope: 'local' }).catch(() => {}); setExpired(true); setReady(true); return; }
       setSession(data.session);
       if (data.session) await refresh();
       setReady(true);
@@ -60,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
       // TOKEN_REFRESHED does not need a new bootstrap; SIGNED_IN / INITIAL_SESSION / USER_UPDATED do
-      if (s && event !== 'TOKEN_REFRESHED') setTimeout(() => refresh(), 0);
+      if (s && event !== 'TOKEN_REFRESHED' && event !== 'INITIAL_SESSION') setTimeout(() => refresh(), 0);
       if (!s) { setBoot(null); setBootError(null); }
     });
     return () => sub.subscription.unsubscribe();

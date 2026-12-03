@@ -11,21 +11,30 @@ import { t } from '@/i18n';
 import { completeRedirect, setPassword } from '@/lib/authFlows';
 import { friendlyError } from '@/lib/supabase';
 
-/** Target of email confirmation, password reset and Google links (whoisfree://auth-callback). */
+/**
+ * Target of email confirmation, password reset and Google links: whoisfree://auth/callback (and the older whoisfree://auth-callback).
+ * Works when the app was closed (cold start), in the background or already open: useLinkingURL covers all three.
+ */
 export default function AuthCallback() {
   const url = Linking.useLinkingURL();
   const router = useRouter();
   const toast = useToast();
-  const [state, setState] = useState<'working' | 'recovery' | 'expired' | 'failed'>('working');
+  const [state, setState] = useState<'working' | 'recovery' | 'expired' | 'failed' | 'confirmed'>('working');
   const [detail, setDetail] = useState<string | null>(null);
   const [pw, setPw] = useState('');
   const [busy, setBusy] = useState(false);
   const done = useRef(false);
   useEffect(() => {
-    if (!url || done.current || !url.includes('auth-callback')) return;
+    if (!url || done.current || !/auth(-|\/)callback/.test(url)) return;
     done.current = true;
     completeRedirect(url).then((r) => {
-      if (r.ok) { if (r.type === 'recovery') setState('recovery'); else router.replace('/'); return; }
+      if (r.ok) {
+        if (r.type === 'recovery') { setState('recovery'); return; }
+        if (r.type === 'signup' || r.type === 'email') toast(t('confirm.done'), 'success');
+        router.replace('/'); return;
+      }
+      // Email confirmed in the browser on another device / after reinstall: PKCE verifier is missing, but the address IS confirmed.
+      if (r.code === 'verifier_missing') { setState('confirmed'); return; }
       setDetail(r.error ?? null);
       // Supabase reports expired / reused links as error=access_denied (+ error_code=otp_expired)
       setState(r.code === 'otp_expired' || r.error === 'access_denied' || /expired|invalid/i.test(r.error ?? '') ? 'expired' : 'failed');
@@ -42,6 +51,13 @@ export default function AuthCallback() {
           {detail && state === 'failed' && friendlyError(new Error(detail)) !== detail ? <Text style={s.p}>{friendlyError(new Error(detail))}</Text> : null}
           <GradientButton label={t('auth.signIn')} onPress={() => router.replace('/auth/sign-in')} style={{ alignSelf: 'stretch' }} />
           <Text onPress={() => router.replace('/auth/reset')} style={s.link}>{t('auth.forgot')}</Text>
+        </View>
+      )}
+      {state === 'confirmed' && (
+        <View style={s.card}>
+          <Ionicons name="checkmark-circle" size={34} color={colors.live} />
+          <Text style={s.h}>{t('confirm.doneSignIn')}</Text>
+          <GradientButton label={t('auth.signIn')} onPress={() => router.replace('/auth/sign-in')} style={{ alignSelf: 'stretch' }} />
         </View>
       )}
       {state === 'recovery' && (

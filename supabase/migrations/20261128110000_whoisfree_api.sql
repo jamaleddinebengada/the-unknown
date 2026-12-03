@@ -46,7 +46,10 @@ language plpgsql security definer set search_path = public as $$
 declare u uuid := auth.uid(); p wif_profiles; z wif_zones; a wif_availability;
 begin
   if u is null then raise exception 'not_authenticated'; end if;
-  insert into wif_profiles (id) values (u) on conflict (id) do nothing;
+  -- exactly one profile per account (primary key = auth user id); first name from sign-up metadata when present
+  insert into wif_profiles (id, display_name)
+  values (u, nullif(left(btrim(coalesce(auth.jwt() -> 'user_metadata' ->> 'first_name', '')), 30), ''))
+  on conflict (id) do nothing;
   update wif_profiles set last_active_at = now() where id = u returning * into p;
   select * into z from wif_zones where user_id = u;
   select * into a from wif_availability where user_id = u and ends_at > now() order by created_at desc limit 1;
