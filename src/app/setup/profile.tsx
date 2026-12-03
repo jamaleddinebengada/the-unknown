@@ -60,7 +60,7 @@ export default function SetupProfile() {
 
   return (
     <SetupFrame step={1} title={t('setup.title')} back={false}
-      footer={<GradientButton label={t('common.continue')} arrow loading={busy} onPress={save} />}>
+      footer={<GradientButton testID="setup-next" label={t('common.continue')} arrow loading={busy} onPress={save} />}>
       <Pressable onPress={() => setSheet(true)} accessibilityRole="button" accessibilityLabel={t('setup.photo')} style={s.photo}>
         {photo ? <Image source={{ uri: photoUrl(photo) }} style={StyleSheet.absoluteFill} contentFit="cover" /> : (
           <View style={{ alignItems: 'center', gap: 6 }}><View style={s.cam}><Ionicons name="camera" size={24} color={colors.text} /></View><Text style={s.photoText}>{t('setup.photo')}</Text></View>
@@ -69,12 +69,12 @@ export default function SetupProfile() {
       </Pressable>
       <Text style={s.hint}>{t('setup.photoHint')}</Text>
       <Label>{t('setup.name')}</Label>
-      <TextField value={name} onChangeText={setName} maxLength={30} placeholder="Sara" accessibilityLabel="Name" />
+      <TextField testID="setup-name" value={name} onChangeText={setName} maxLength={30} placeholder="Sara" accessibilityLabel="Name" />
       <Label hint={t('setup.dobHint')}>{t('setup.dob')}</Label>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}><TextField value={day} onChangeText={(x) => setDay(x.replace(/\D/g, '').slice(0, 2))} placeholder="DD" keyboardType="number-pad" accessibilityLabel="Day" /></View>
-        <View style={{ flex: 1 }}><TextField value={month} onChangeText={(x) => setMonth(x.replace(/\D/g, '').slice(0, 2))} placeholder="MM" keyboardType="number-pad" accessibilityLabel="Month" /></View>
-        <View style={{ flex: 1.4 }}><TextField value={year} onChangeText={(x) => setYear(x.replace(/\D/g, '').slice(0, 4))} placeholder="YYYY" keyboardType="number-pad" accessibilityLabel="Year" /></View>
+        <View style={{ flex: 1 }}><TextField testID="setup-day" value={day} onChangeText={(x) => setDay(x.replace(/\D/g, '').slice(0, 2))} placeholder="DD" keyboardType="number-pad" accessibilityLabel="Day" /></View>
+        <View style={{ flex: 1 }}><TextField testID="setup-month" value={month} onChangeText={(x) => setMonth(x.replace(/\D/g, '').slice(0, 2))} placeholder="MM" keyboardType="number-pad" accessibilityLabel="Month" /></View>
+        <View style={{ flex: 1.4 }}><TextField testID="setup-year" value={year} onChangeText={(x) => setYear(x.replace(/\D/g, '').slice(0, 4))} placeholder="YYYY" keyboardType="number-pad" accessibilityLabel="Year" /></View>
       </View>
       <Label>{t('setup.gender')}</Label>
       <View style={s.wrap}>{GENDERS.map((g) => <Chip key={g} label={t(`setup.${g}` as TKey)} on={gender === g} onPress={() => setGender(gender === g ? null : g)} />)}</View>

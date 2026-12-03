@@ -30,7 +30,7 @@ export default function SetupInterests() {
   };
   return (
     <SetupFrame step={2} title={t('setup.interestsTitle')} subtitle={t('setup.interestsHint')}
-      footer={<GradientButton label={`${t('common.continue')} · ${picked.length}`} arrow loading={busy} disabled={picked.length < 3 || langs.length === 0} onPress={save} />}>
+      footer={<GradientButton testID="interests-next" label={`${t('common.continue')} · ${picked.length}`} arrow loading={busy} disabled={picked.length < 3 || langs.length === 0} onPress={save} />}>
       <View style={s.grid}>
         {list.filter((c) => c.id !== 'surprise').map((c) => <CategoryTile key={c.id} c={c} size={70} selected={picked.includes(c.id)} onPress={() => toggle(picked, setPicked, c.id)} />)}
       </View>
