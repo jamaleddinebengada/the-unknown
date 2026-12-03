@@ -11,9 +11,11 @@ def call(method, path, body=None, token=None):
                                  headers={'Content-Type': 'application/json', 'Accept': 'application/json', **({'Authorization': f'Bearer {token}'} if token else {})})
     with urllib.request.urlopen(req, timeout=30) as r: return json.loads(r.read() or b'{}')
 
+def items(x): return x if isinstance(x, list) else x.get('hydra:member', [])
+
 cmd = sys.argv[1]
 if cmd == 'new':
-    dom = call('GET', '/domains')['hydra:member'][0]['domain']
+    dom = [d for d in items(call('GET', '/domains')) if d.get('isActive', True)][0]['domain']
     addr, pw = f'wif-e2e-{secrets.token_hex(4)}@{dom}', secrets.token_urlsafe(14)
     call('POST', '/accounts', {'address': addr, 'password': pw})
     tok = call('POST', '/token', {'address': addr, 'password': pw})['token']
@@ -22,7 +24,7 @@ elif cmd == 'wait':
     box = json.load(open(sys.argv[2])); kind = sys.argv[3]; end = time.time() + int(sys.argv[4] if len(sys.argv) > 4 else 240)
     seen = set(json.load(open(sys.argv[2] + '.seen')) if __import__('os').path.exists(sys.argv[2] + '.seen') else [])
     while time.time() < end:
-        for m in call('GET', '/messages', token=box['token']).get('hydra:member', []):
+        for m in items(call('GET', '/messages', token=box['token'])):
             if m['id'] in seen: continue
             full = call('GET', f"/messages/{m['id']}", token=box['token'])
             body = ' '.join(full.get('html') or []) + ' ' + (full.get('text') or '')
