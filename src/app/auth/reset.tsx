@@ -15,9 +15,9 @@ export default function Reset() {
   const [sent, setSent] = useState<string | null>(null);
   return (
     <AuthFrame icon="key-outline" title={t('auth.reset')} subtitle={t('auth.resetBody')}>
-      <TextField value={email} onChangeText={setEmail} placeholder={t('auth.email')} keyboardType="email-address" autoCapitalize="none" icon="mail-outline" accessibilityLabel="Email" />
+      <TextField testID="reset-email" value={email} onChangeText={setEmail} placeholder={t('auth.email')} keyboardType="email-address" autoCapitalize="none" icon="mail-outline" accessibilityLabel="Email" />
       {sent && <Text style={{ fontFamily: fonts.medium, color: colors.text }}>{t('auth.resetSent', { email: sent })}</Text>}
-      <GradientButton label={t('auth.resetSend')} loading={busy} disabled={!EMAIL_RE.test(email.trim())}
+      <GradientButton testID="reset-submit" label={t('auth.resetSend')} loading={busy} disabled={!EMAIL_RE.test(email.trim())}
         onPress={async () => { setBusy(true); try { await resetPassword(email); setSent(email.trim()); } catch (e) { toast(friendlyError(e), 'error'); } finally { setBusy(false); } }} />
     </AuthFrame>
   );

@@ -39,10 +39,10 @@ export const isLightFill = (hex: string) => {
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.62;
 };
-interface BtnProps { label: string; onPress?: () => void; loading?: boolean; disabled?: boolean; icon?: keyof typeof Ionicons.glyphMap; style?: StyleProp<ViewStyle>; small?: boolean }
+interface BtnProps { label: string; onPress?: () => void; loading?: boolean; disabled?: boolean; icon?: keyof typeof Ionicons.glyphMap; style?: StyleProp<ViewStyle>; small?: boolean; testID?: string }
 
 /** Premium pill button: plum gradient, soft glow, gentle press-scale, optional trailing arrow. */
-export function GradientButton({ label, onPress, loading, disabled, icon, style, small, arrow, colors: g = gradients.pill }: BtnProps & { arrow?: boolean; colors?: readonly [string, string, ...string[]] }) {
+export function GradientButton({ label, onPress, loading, disabled, icon, style, small, arrow, testID, colors: g = gradients.pill }: BtnProps & { arrow?: boolean; colors?: readonly [string, string, ...string[]] }) {
   const off = disabled || loading;
   const press = useSharedValue(0);
   const ripple = useSharedValue(1);
@@ -51,7 +51,7 @@ export function GradientButton({ label, onPress, loading, disabled, icon, style,
   const h = small ? 44 : 56;
   const fg = isLightFill(g[1]) ? colors.onPrimary : colors.white;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={off}
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={off} testID={testID}
       onPressIn={() => { press.set(withSpring(1, { damping: 20, stiffness: 500 })); ripple.set(0); ripple.set(withTiming(1, { duration: 650 })); }}
       onPressOut={() => { press.set(withSpring(0, { damping: 12, stiffness: 300 })); }}
       onPress={() => { haptic.soft(); onPress?.(); }}

@@ -26,12 +26,11 @@ $UI shot screens/05-start-now.png
 
 link "whoisfree://auth/sign-in"
 step "sign-in screen" "$UI expect 'Welcome back' 15"
-$UI type 0 "e2e.nobody.whoisfree@example.com" >> e2e.log 2>&1; $UI type 1 "WrongPassword123" >> e2e.log 2>&1
-adb shell input keyevent 111; sleep 1
+$UI typeid si-email "e2e.nobody.whoisfree@example.com" >> e2e.log 2>&1; $UI typeid si-pass "WrongPassword123" >> e2e.log 2>&1
 $UI shot screens/06-sign-in-filled.png
-step "submit sign-in" "$UI tap 'Sign in' exact"
-sleep 2; $UI shot screens/07-sign-in-error.png
-step "server rejects wrong password (real Supabase round-trip)" "$UI expect 'Wrong email or password' 1"
+step "submit sign-in" "$UI tapid si-submit"
+step "server rejects wrong password (real Supabase round-trip)" "$UI expect 'Wrong email or password' 8"
+$UI shot screens/07-sign-in-error.png
 
 link "whoisfree://auth/confirm?email=demo%40example.com"
 step "email confirmation screen" "$UI expect 'Confirm your email' 15"
@@ -59,11 +58,10 @@ if EMAIL=$($MB new box1.json 2>>e2e.log); then pass "temporary inbox created ($E
 if [ -n "${EMAIL:-}" ]; then
   link "whoisfree://auth/sign-up"
   step "registration form" "$UI expect 'Confirm password' 15"
-  $UI type 0 "Salma" >> e2e.log 2>&1; $UI type 1 "$EMAIL" >> e2e.log 2>&1; $UI type 2 "$PW" >> e2e.log 2>&1; $UI type 3 "$PW" >> e2e.log 2>&1
-  adb shell input keyevent 111; sleep 1; adb shell input swipe 540 1700 540 700 300; sleep 1
-  $UI tap 'I am 18 or older' >> e2e.log 2>&1; $UI tap 'I accept the' >> e2e.log 2>&1
+  $UI typeid su-first "Salma" >> e2e.log 2>&1; $UI typeid su-email "$EMAIL" >> e2e.log 2>&1; $UI typeid su-pass "$PW" >> e2e.log 2>&1; $UI typeid su-confirm "$PW" >> e2e.log 2>&1
+  $UI tapid su-adult >> e2e.log 2>&1; $UI tapid su-terms >> e2e.log 2>&1
   $UI shot screens/20-register-filled.png
-  step "submit registration" "$UI tap 'Create account' exact last"
+  step "submit registration" "$UI tapid su-submit"
   step "registered → email verification screen" "$UI expect 'Confirm your email' 30"
   $UI shot screens/21-verify-email.png
   if LINK=$($MB wait box1.json signup 300 2>>e2e.log); then
@@ -80,14 +78,14 @@ if [ -n "${EMAIL:-}" ]; then
     step "log out" "$UI tap 'Sign out' exact"
     step "after logout → onboarding" "$UI expect 'Start now' 20"
     link "whoisfree://auth/sign-in"
-    $UI type 0 "$EMAIL" >> e2e.log 2>&1; $UI type 1 "$PW" >> e2e.log 2>&1; adb shell input keyevent 111; sleep 1
-    step "log in again" "$UI tap 'Sign in' exact"
+    $UI typeid si-email "$EMAIL" >> e2e.log 2>&1; $UI typeid si-pass "$PW" >> e2e.log 2>&1
+    step "log in again" "$UI tapid si-submit"
     step "logged in again" "$UI expect 'being set up' 30"
     $UI shot screens/24-logged-in-again.png
     $UI tap 'Sign out' exact >> e2e.log 2>&1; sleep 3
     link "whoisfree://auth/reset"
-    $UI type 0 "$EMAIL" >> e2e.log 2>&1; adb shell input keyevent 111; sleep 1
-    step "request password reset" "$UI tap 'Send link' exact"
+    $UI typeid reset-email "$EMAIL" >> e2e.log 2>&1
+    step "request password reset" "$UI tapid reset-submit"
     sleep 3; $UI shot screens/25-reset-requested.png
     if RL=$($MB wait box1.json recovery 240 2>>e2e.log); then pass "password reset email received"; echo "INFO  reset link redirects to: $($MB follow "$RL" 2>>e2e.log | cut -d'#' -f1 | cut -c1-60)" | tee -a $R
     else fail "password reset email not received within 4 min"; fi
@@ -95,9 +93,8 @@ if [ -n "${EMAIL:-}" ]; then
   # second, independent account
   if EMAIL2=$($MB new box2.json 2>>e2e.log); then
     $UI tap 'Sign out' exact >> e2e.log 2>&1; link "whoisfree://auth/sign-up"
-    $UI type 0 "Omar" >> e2e.log 2>&1; $UI type 1 "$EMAIL2" >> e2e.log 2>&1; $UI type 2 "$PW" >> e2e.log 2>&1; $UI type 3 "$PW" >> e2e.log 2>&1
-    adb shell input keyevent 111; sleep 1; adb shell input swipe 540 1700 540 700 300; sleep 1
-    $UI tap 'I am 18 or older' >> e2e.log 2>&1; $UI tap 'I accept the' >> e2e.log 2>&1; $UI tap 'Create account' exact last >> e2e.log 2>&1; sleep 6
+    $UI typeid su-first "Omar" >> e2e.log 2>&1; $UI typeid su-email "$EMAIL2" >> e2e.log 2>&1; $UI typeid su-pass "$PW" >> e2e.log 2>&1; $UI typeid su-confirm "$PW" >> e2e.log 2>&1
+    $UI tapid su-adult >> e2e.log 2>&1; $UI tapid su-terms >> e2e.log 2>&1; $UI tapid su-submit >> e2e.log 2>&1; sleep 6
     $UI shot screens/26-second-account.png
     if $UI expect 'Confirm your email' 20 >> e2e.log 2>&1; then pass "second account registered"
     elif $UI expect 'Too many emails' 3 >> e2e.log 2>&1; then fail "second account: Supabase built-in email limit reached (needs custom SMTP)"
