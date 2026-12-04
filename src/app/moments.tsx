@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useAccountGate } from '@/components/AccountGate';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -18,6 +19,7 @@ import { haptic, timeAgo } from '@/utils/format';
 /** Live moments: photos, plans and questions from real members. */
 export default function Moments() {
   const router = useRouter();
+  const gate = useAccountGate();
   const toast = useToast();
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -26,16 +28,17 @@ export default function Moments() {
   const load = useCallback(() => getFeed().then(setPosts).catch((e) => { toast(friendlyError(e), 'error'); setPosts([]); }), [toast]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   const like = async (p: Post) => {
+    if (!gate('post')) return;
     haptic.tap();
     setPosts((ps) => ps?.map((x) => (x.id === p.id ? { ...x, liked: !x.liked, likes: x.likes + (x.liked ? -1 : 1) } : x)) ?? null);
     try { await toggleLike(p.id); } catch (e) { toast(friendlyError(e), 'error'); load(); }
   };
   return (
     <Screen>
-      <StackHeader title={t('moments.title')} right={<IconButton name="add" label={t('moments.new')} onPress={() => router.push('/moment-new')} />} />
+      <StackHeader title={t('moments.title')} right={<IconButton name="add" label={t('moments.new')} onPress={() => gate('post') && router.push('/moment-new')} />} />
       <FlatList data={posts ?? []} keyExtractor={(p) => p.id} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
-        ListEmptyComponent={posts === null ? <ActivityIndicator color={colors.text} /> : <EmptyState icon="images-outline" title={t('moments.empty')} action={t('moments.new')} onAction={() => router.push('/moment-new')} />}
+        ListEmptyComponent={posts === null ? <ActivityIndicator color={colors.text} /> : <EmptyState icon="images-outline" title={t('moments.empty')} action={t('moments.new')} onAction={() => gate('post') && router.push('/moment-new')} />}
         renderItem={({ item: p }) => (
           <View style={s.card}>
             <View style={s.head}>

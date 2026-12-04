@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs on the CI Android emulator against the real release APK. Writes screens/*.png and e2e-report.txt.
+# Guest-first journey. Runs on the CI Android emulator against the real release APK. Writes screens/*.png and e2e-report.txt.
 set -u
 PKG=com.whoisfree.app
 UI="python3 scripts/ui.py"
@@ -16,106 +16,80 @@ calm() { adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > 
 sleep 20; calm
 adb install -r whoisfree.apk >> e2e.log 2>&1 && pass "install APK" || fail "install APK"
 adb logcat -c
+RELAUNCH() { adb shell am force-stop $PKG; sleep 2; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 12; calm; }
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 14
-calm; $UI shot screens/01-onboarding-1.png
-step "onboarding shows title text" "$UI expect 'Discover your city' 40"
-for i in 2 3 4; do calm; $UI tap 'Continue' >> e2e.log 2>&1; sleep 3; $UI shot screens/0$i-onboarding-$i.png; done
-step "last onboarding slide" "$UI expect 'Safe by design' 10"
-step "Start now button (no email needed)" "$UI expect 'Start now' 10"
-$UI shot screens/05-start-now.png
-
-link "whoisfree://auth/sign-in"
-step "sign-in screen" "$UI expect 'Welcome back' 15"
+calm; $UI shot screens/01-welcome.png
+# ---------------- Welcome: four entry actions, guest first ----------------
+step "welcome slide text" "$UI expect 'Discover your city' 40"
+step "1. Start Now — No Account Required" "$UI expect 'Start Now' 10"
+step "2. Continue with Google" "$UI expect 'Continue with Google' 5"
+step "3. Create an Account" "$UI expect 'Create an Account' 5"
+step "4. Sign In" "$UI expect 'Sign In' 5"
+adb shell input swipe 900 600 150 600 250; sleep 2; $UI shot screens/02-welcome-slide2.png
+step "slide 2: actions still visible" "$UI expect 'Start Now' 8"
+$UI tapid intro-google >> e2e.log 2>&1; sleep 2; $UI shot screens/03-google-off.png
+step "Google tapped → honest message (provider not configured yet)" "$UI expect 'not available yet' 6"
+$UI tapid intro-signin >> e2e.log 2>&1; sleep 3
+step "Sign In screen opens" "$UI expect 'Welcome back' 15"
 $UI typeid si-email "e2e.nobody.whoisfree@example.com" >> e2e.log 2>&1; $UI typeid si-pass "WrongPassword123" >> e2e.log 2>&1
-$UI shot screens/06-sign-in-filled.png
 step "submit sign-in" "$UI tapid si-submit"
 step "server rejects wrong password (real Supabase round-trip)" "$UI expect 'Wrong email or password' 8"
-$UI shot screens/07-sign-in-error.png
+$UI shot screens/04-sign-in-error.png
+adb shell input keyevent KEYCODE_BACK; sleep 2
+$UI tapid intro-signup >> e2e.log 2>&1; sleep 3
+step "Create an Account screen opens (optional)" "$UI expect 'Confirm password' 15"
+$UI shot screens/05-create-account.png
+adb shell input keyevent KEYCODE_BACK; sleep 2
 
-link "whoisfree://auth/confirm?email=demo%40example.com"
-step "email confirmation screen" "$UI expect 'Confirm your email' 15"
-$UI shot screens/08-confirm-email.png
-step "resend button present" "$UI expect 'Resend' 5"
+# ---------------- Instant guest access ----------------
+step "tap Start Now (no email, password, phone or code)" "$UI tapid intro-start"
+step "→ straight to Home" "$UI expect 'Radar' 30"
+sleep 3; $UI shot screens/10-guest-home.png
+RELAUNCH; $UI shot screens/11-guest-home-after-restart.png
+step "close + reopen → guest session kept, still Home" "$UI expect 'Radar' 30"
+$UI tap "FREE NOW" >> e2e.log 2>&1; sleep 2; $UI shot screens/12-gate-free-now.png
+step "I'm free now → account required (shares location)" "$UI expect 'Create your free account' 8"
+$UI tapid gate-later >> e2e.log 2>&1; sleep 2
+step "Radar tab (browse)" "$UI tap 'Radar' exact"; sleep 4; $UI shot screens/13-guest-radar.png
+link "whoisfree://activities"; $UI shot screens/14-guest-activities.png
+step "activities list opens for guest" "$UI expect 'Activities' 10"
+link "whoisfree://premium"; $UI shot screens/15-guest-premium-preview.png
+step "premium preview opens for guest" "$UI expect 'Plus' 10"
+adb shell input keyevent KEYCODE_BACK; sleep 2
+link "whoisfree://companions"; sleep 3; $UI shot screens/16-guest-companions.png
+step "AI companions list (50 seeded on the server)" "$UI expect 'Ruby' 15"
+link "whoisfree://companion/6df5cb66-a049-47ca-82cd-b55bf3c2266c"; $UI shot screens/17-companion-profile.png
+step "companion clearly labelled as AI" "$UI expect 'AI companion' 10"
+$UI tap "Chat with" >> e2e.log 2>&1; sleep 3; $UI shot screens/18-companion-disclosure.png
+if $UI tap "I understand" >> e2e.log 2>&1; then pass "AI disclosure accepted"; sleep 3; fi
+$UI shot screens/19-companion-chat.png
+step "guest can open an AI conversation" "$UI expect 'fictional character' 8"
+link "whoisfree://profile"; sleep 2
+step "Profile tab" "$UI tap 'Profile' exact"; sleep 3; $UI shot screens/20-guest-profile.png
+step "guest banner + upgrade button" "$UI expect 'exploring as a guest' 10"
 
-link "whoisfree://auth-callback#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired"
-step "expired confirmation link handled in app" "$UI expect 'expired or was already used' 15"
-$UI shot screens/09-link-expired.png
-
-link "whoisfree://auth/reset"; $UI shot screens/10-reset-password.png
-step "password reset screen" "$UI expect 'Reset password' 10"
-link "whoisfree://language"; $UI shot screens/11-language.png
-link "whoisfree://legal/privacy"; $UI shot screens/12-privacy.png
-step "privacy policy" "$UI expect 'Privacy' 10"
-
-adb shell am force-stop $PKG; sleep 2; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 12
-$UI shot screens/13-relaunch.png
-step "relaunch without crash" "$UI expect 'Discover your city' 30"
-
-# Auth settings of the WhoIsFree project (public endpoint)
-SET=$(curl -s "$EXPO_PUBLIC_SUPABASE_URL/auth/v1/settings" -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY")
-echo "INFO  auth settings: $(echo "$SET" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("anonymous="+str(d.get("external",{}).get("anonymous_users")), "email="+str(d.get("external",{}).get("email")), "google="+str(d.get("external",{}).get("google")), "autoconfirm="+str(d.get("mailer_autoconfirm")))')" | tee -a $R
-# ---------------- Real account journey (temporary inbox, real Supabase auth, real emails) ----------------
-MB="python3 scripts/mailbox.py"
-PW="Wif-e2e-$(date +%s)9"
+# ---------------- Upgrade guest → permanent account (same user, data kept) ----------------
+MB="python3 scripts/mailbox.py"; PW="Wif-e2e-$(date +%s)9"
 if EMAIL=$($MB new box1.json 2>>e2e.log); then pass "temporary inbox created ($EMAIL)"; else fail "temporary inbox (mail.tm) unavailable"; fi
 if [ -n "${EMAIL:-}" ]; then
-  link "whoisfree://auth/sign-up"
-  step "registration form" "$UI expect 'Confirm password' 15"
-  $UI typeid su-first "Salma" >> e2e.log 2>&1; $UI typeid su-email "$EMAIL" >> e2e.log 2>&1; $UI typeid su-pass "$PW" >> e2e.log 2>&1; $UI typeid su-confirm "$PW" >> e2e.log 2>&1
-  $UI tapid su-adult >> e2e.log 2>&1; $UI tapid su-terms >> e2e.log 2>&1
-  $UI shot screens/20-register-filled.png
-  step "submit registration" "$UI tapid su-submit"
-  step "registered → email verification screen" "$UI expect 'Confirm your email' 30"
-  $UI shot screens/21-verify-email.png
-  if LINK=$($MB wait box1.json signup 300 2>>e2e.log); then
-    pass "confirmation email received"
-    DEST=$($MB follow "$LINK" 2>>e2e.log)
-    echo "INFO  confirmation link redirects to: ${DEST%%#*}" | tee -a $R
-    case "$DEST" in whoisfree://*) pass "Supabase redirects back to the app";; *) fail "Supabase redirects to ${DEST%%[?#]*} instead of whoisfree:// (Redirect URLs not configured)";; esac
-    adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 3
-    step "back in the app → signed in, profile created, onboarding shown" "$UI expect 'Create your profile' 40"
-    $UI shot screens/22-signed-in.png
-    adb shell am force-stop $PKG; sleep 2; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 12
-    step "close + reopen → still signed in (session restored)" "$UI expect 'Create your profile' 30"
-    $UI shot screens/23-session-restored.png
-    step "log out (real sign-out button)" "$UI tapid setup-signout"; sleep 5
-    step "after logout → onboarding" "$UI expect 'Discover your city' 30"
-    link "whoisfree://auth/sign-in"
-    $UI typeid si-email "$EMAIL" >> e2e.log 2>&1; $UI typeid si-pass "$PW" >> e2e.log 2>&1
-    step "log in again" "$UI tapid si-submit"
-    step "logged in again" "$UI expect 'Create your profile' 30"
-    $UI shot screens/24-logged-in-again.png
-    # complete onboarding → home screen
-    $UI typeid setup-day "15" >> e2e.log 2>&1; $UI typeid setup-month "06" >> e2e.log 2>&1; $UI typeid setup-year "1996" >> e2e.log 2>&1
-    $UI tapid setup-next >> e2e.log 2>&1; sleep 4
-    step "profile step saved → interests" "$UI expect 'Languages you speak' 20"
-    for c in Coffee Padel Hiking; do $UI tap "$c" >> e2e.log 2>&1; done
-    $UI tap 'Français' exact >> e2e.log 2>&1 || { adb shell input swipe 540 1500 540 900 300; sleep 1; $UI tap 'Français' exact >> e2e.log 2>&1; }
-    $UI tapid interests-next >> e2e.log 2>&1; sleep 4
-    step "interests saved → location step" "$UI tap 'Later' exact"; sleep 8
-    $UI shot screens/25-home.png
-    step "home screen reached" "$UI expect 'Radar' 25"
-    adb shell am force-stop $PKG; sleep 2; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 12
-    $UI shot screens/26-home-after-restart.png
-    step "reopen → straight to home (session + profile persisted)" "$UI expect 'Radar' 25"
-    adb shell pm clear $PKG > /dev/null 2>&1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 10
-    link "whoisfree://auth/reset"
-    $UI typeid reset-email "$EMAIL" >> e2e.log 2>&1
-    step "request password reset" "$UI tapid reset-submit"
-    sleep 3; $UI shot screens/27-reset-requested.png
-    if RL=$($MB wait box1.json recovery 240 2>>e2e.log); then pass "password reset email received"; echo "INFO  reset link redirects to: $($MB follow "$RL" 2>>e2e.log | cut -d'#' -f1 | cut -c1-60)" | tee -a $R
-    else fail "password reset email not received within 4 min"; fi
-  else fail "confirmation email not received within 5 min"; fi
-  # second, independent account
-  if EMAIL2=$($MB new box2.json 2>>e2e.log); then
-    adb shell pm clear $PKG > /dev/null 2>&1; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 10; link "whoisfree://auth/sign-up"
-    $UI typeid su-first "Omar" >> e2e.log 2>&1; $UI typeid su-email "$EMAIL2" >> e2e.log 2>&1; $UI typeid su-pass "$PW" >> e2e.log 2>&1; $UI typeid su-confirm "$PW" >> e2e.log 2>&1
-    $UI tapid su-adult >> e2e.log 2>&1; $UI tapid su-terms >> e2e.log 2>&1; $UI tapid su-submit >> e2e.log 2>&1; sleep 6
-    $UI shot screens/28-second-account.png
-    if $UI expect 'Confirm your email' 20 >> e2e.log 2>&1; then pass "second account registered"
-    elif $UI expect 'Too many emails' 3 >> e2e.log 2>&1; then fail "second account: Supabase built-in email limit reached (needs custom SMTP)"
-    else fail "second account registration"; fi
-  fi
+  $UI tapid guest-upgrade >> e2e.log 2>&1; sleep 3
+  step "upgrade form" "$UI expect 'Nothing is lost' 15"
+  $UI typeid up-email "$EMAIL" >> e2e.log 2>&1; $UI typeid up-pass "$PW" >> e2e.log 2>&1; $UI typeid up-confirm "$PW" >> e2e.log 2>&1
+  $UI tapid up-adult >> e2e.log 2>&1; $UI tapid up-terms >> e2e.log 2>&1
+  $UI shot screens/21-upgrade-filled.png
+  step "submit upgrade" "$UI tapid up-submit"
+  sleep 4; $UI shot screens/22-upgrade-sent.png
+  if $UI expect 'Waiting for confirmation' 20 >> e2e.log 2>&1; then
+    pass "confirmation email requested"
+    if LINK=$($MB wait box1.json email_change 300 2>>e2e.log); then
+      pass "confirmation email received"
+      DEST=$($MB follow "$LINK" 2>>e2e.log); echo "INFO  link redirects to: ${DEST%%[?#]*}" | tee -a $R
+      step "app detects confirmation → profile setup (date of birth, 18+)" "$UI expect 'Create your profile' 60"
+      $UI shot screens/23-upgraded-setup.png
+      echo "$EMAIL" > upgraded-email.txt
+    else fail "confirmation email not received within 5 min"; fi
+  elif $UI expect 'Too many emails' 3 >> e2e.log 2>&1; then fail "upgrade: Supabase built-in email limit reached (needs custom SMTP)"
+  else fail "upgrade: no confirmation screen"; fi
 fi
 
 python3 - >> $R <<'PY'

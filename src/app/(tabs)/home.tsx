@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useAccountGate } from '@/components/AccountGate';
 import { CatIcon } from '@/components/CatIcon';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -22,6 +23,7 @@ import { useCategories } from '@/lib/useCategories';
 export default function Home() {
   const rm = useReducedMotion();
   const router = useRouter();
+  const gate = useAccountGate();
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -68,7 +70,7 @@ export default function Home() {
         <Text style={s.question}>{t('home.question')}</Text>
       </View>
       <View style={s.pad}>
-        <FreeNowButton active={!!av} until={av?.ends_at} onPress={() => router.push('/free')}
+        <FreeNowButton active={!!av} until={av?.ends_at} onPress={() => gate('free') && router.push('/free')}
           onStop={async () => { try { await stopFree(); await refresh(); } catch (e) { toast(friendlyError(e), 'error'); } }} />
       </View>
 
@@ -117,7 +119,7 @@ export default function Home() {
         <>
           <View style={s.pad}><SectionHeader title={t('home.liveActivities')} action={t('common.seeAll')} onAction={() => router.push('/activities')} /></View>
           {acts && acts.length === 0 ? (
-            <Pressable onPress={() => router.push('/activity/new')} style={[s.pad]}><View style={s.empty}><Text style={s.emptyTitle}>{t('home.noActivities')}</Text><Text style={[s.emptyBody, { color: colors.accent, fontFamily: fonts.bold }]}>+ {t('home.createFirst')}</Text></View></Pressable>
+            <Pressable onPress={() => gate('activity') && router.push('/activity/new')} style={[s.pad]}><View style={s.empty}><Text style={s.emptyTitle}>{t('home.noActivities')}</Text><Text style={[s.emptyBody, { color: colors.accent, fontFamily: fonts.bold }]}>+ {t('home.createFirst')}</Text></View></Pressable>
           ) : (
             <FlatList horizontal data={acts ?? []} keyExtractor={(a) => a.id} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
               renderItem={({ item, index }) => <Animated.View entering={rm ? undefined : FadeInDown.delay(index * 60)}><ActivityCard a={item} cat={map.get(item.category)} width={width * 0.68} onPress={() => router.push({ pathname: '/activity/[id]', params: { id: item.id } })} /></Animated.View>} />

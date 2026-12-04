@@ -8,9 +8,9 @@ import { friendlyError } from '@/lib/supabase';
 
 /** Entry: sends people to the intro, profile setup or Home. */
 export default function Index() {
-  const { session, boot, bootError, refresh, signOut } = useAuth();
+  const { session, boot, guest, bootError, refresh, signOut } = useAuth();
   if (!session) return <Redirect href="/intro" />;
-  if (boot) return <Redirect href={boot.profile.onboarded ? '/home' : '/setup/profile'} />;
+  if (boot) return <Redirect href={boot.profile.onboarded || guest ? '/home' : '/setup/profile'} />;
   return (
     <View style={s.wrap}>
       {bootError ? (

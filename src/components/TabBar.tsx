@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useAccountGate } from '@/components/AccountGate';
 import { useRouter } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useEffect } from 'react';
@@ -39,6 +40,7 @@ function Item({ name, focused, onPress, badge }: { name: string; focused: boolea
 export function TabBar({ state, navigateToTab, badges }: BottomTabBarProps & { badges?: Record<string, number> }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const gate = useAccountGate();
   const routes = state.routes.filter((r) => META[r.name]);
   const render = (r: (typeof routes)[number]) => {
     const i = state.routes.indexOf(r);
@@ -47,7 +49,7 @@ export function TabBar({ state, navigateToTab, badges }: BottomTabBarProps & { b
   return (
     <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
       {routes.slice(0, 2).map(render)}
-      <Pressable onPress={() => { haptic.soft(); router.push('/create'); }} accessibilityRole="button" accessibilityLabel={t('tabs.create')} style={s.item}>
+      <Pressable onPress={() => { haptic.soft(); if (gate('activity')) router.push('/create'); }} accessibilityRole="button" accessibilityLabel={t('tabs.create')} style={s.item}>
         <View style={s.create}><Ionicons name="add" size={30} color={colors.text} /></View>
       </Pressable>
       {routes.slice(2).map(render)}

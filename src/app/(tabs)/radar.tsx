@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useAccountGate } from '@/components/AccountGate';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -20,6 +21,7 @@ const AGES: [number | null, number | null, string][] = [[null, null, 'any'], [18
 /** Live radar of who is free (or nearby / tonight), with a list alternative and filters. */
 export default function RadarTab() {
   const router = useRouter();
+  const gate = useAccountGate();
   const params = useLocalSearchParams<{ mode?: DiscoverMode }>();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -102,7 +104,7 @@ export default function RadarTab() {
               <Text style={s.emptyTitle}>{error ?? t('radar.empty')}</Text>
               <Text style={s.emptyBody}>{t('radar.emptyBody')}</Text>
               {km < 50 && <GradientButton small label={`${DIST[Math.min(DIST.indexOf(km) + 1, DIST.length - 1)]} km`} onPress={() => setKm(DIST[Math.min(DIST.indexOf(km) + 1, DIST.length - 1)])} />}
-              {!boot.availability && <GradientButton small icon="flash" label={t('home.freeNow')} onPress={() => router.push('/free')} />}
+              {!boot.availability && <GradientButton small icon="flash" label={t('home.freeNow')} onPress={() => gate('free') && router.push('/free')} />}
             </View>
           )}
           {!!people?.length && <Text style={s.count}>{people.length} · {mode === 'nearby' ? t('radar.everyone') : mode === 'tonight' ? t('radar.tonight') : t('radar.freeNow')}</Text>}

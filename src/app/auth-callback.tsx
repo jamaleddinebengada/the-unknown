@@ -8,7 +8,8 @@ import { useToast } from '@/components/Overlay';
 import { GradientButton, TextField } from '@/components/ui';
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/i18n';
-import { completeRedirect, setPassword } from '@/lib/authFlows';
+import { useAuth } from '@/lib/auth';
+import { completeRedirect, finishUpgradeIfReady, pendingUpgradeEmail, setPassword } from '@/lib/authFlows';
 import { friendlyError } from '@/lib/supabase';
 
 /**
@@ -19,6 +20,7 @@ export default function AuthCallback() {
   const url = Linking.useLinkingURL();
   const router = useRouter();
   const toast = useToast();
+  const { refresh } = useAuth();
   const [state, setState] = useState<'working' | 'recovery' | 'expired' | 'failed' | 'confirmed'>('working');
   const [detail, setDetail] = useState<string | null>(null);
   const [pw, setPw] = useState('');
@@ -31,6 +33,12 @@ export default function AuthCallback() {
       if (r.ok) {
         if (r.type === 'recovery') { setState('recovery'); return; }
         if (r.type === 'signup' || r.type === 'email') toast(t('confirm.done'), 'success');
+        if (pendingUpgradeEmail()) {
+          // guest confirmed the email of their new account: finish the upgrade before routing (→ profile setup)
+          finishUpgradeIfReady().then(async (ok) => { if (ok) { toast(t('upgrade.done'), 'success'); await refresh(); } router.replace('/'); })
+            .catch((e) => { toast(friendlyError(e), 'error'); router.replace('/'); });
+          return;
+        }
         router.replace('/'); return;
       }
       // Email confirmed in the browser on another device / after reinstall: PKCE verifier is missing, but the address IS confirmed.
@@ -39,7 +47,7 @@ export default function AuthCallback() {
       // Supabase reports expired / reused links as error=access_denied (+ error_code=otp_expired)
       setState(r.code === 'otp_expired' || r.error === 'access_denied' || /expired|invalid/i.test(r.error ?? '') ? 'expired' : 'failed');
     });
-  }, [url, router]);
+  }, [url, router, refresh, toast]);
   return (
     <View style={s.wrap}>
       <LogoMark size={84} />

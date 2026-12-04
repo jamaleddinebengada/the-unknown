@@ -9,7 +9,7 @@ export interface MyProfile {
   is_verified: boolean; is_admin: boolean; status: string; tier: 'free' | 'plus' | 'elite'; onboarded: boolean;
 }
 export interface Zone { enabled: boolean; city: string | null; country_code: string | null; updated_at: string; expired: boolean }
-export interface Boot { profile: MyProfile; zone: Zone | null; availability: Availability | null; unread: number }
+export interface Boot { profile: MyProfile; zone: Zone | null; availability: Availability | null; unread: number; guest?: boolean }
 
 export interface Person {
   id: string; name: string | null; age: number | null; gender: string | null; bio: string | null;

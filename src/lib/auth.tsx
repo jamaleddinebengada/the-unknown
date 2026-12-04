@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { bootstrap, touch } from './api';
+import { finishUpgradeIfReady, pendingUpgradeEmail } from './authFlows';
 import { isSupabaseConfigured, supabase } from './supabase';
 import type { Boot } from './types';
 
@@ -9,6 +10,8 @@ interface Ctx {
   ready: boolean;
   session: Session | null;
   boot: Boot | null;
+  /** temporary guest (Supabase anonymous user): can browse and try AI companions, needs an account for real-world actions */
+  guest: boolean;
   /** set when the server could not be reached or is not set up */
   bootError: string | null;
   refresh: () => Promise<Boot | null>;
@@ -69,6 +72,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(s);
       // TOKEN_REFRESHED does not need a new bootstrap; SIGNED_IN / INITIAL_SESSION / USER_UPDATED do
       if (s && event !== 'TOKEN_REFRESHED' && event !== 'INITIAL_SESSION') setTimeout(() => refresh(), 0);
+      // a guest confirmed the upgrade email (link opened): finish it (new token + password), then reload the profile
+      if (s && !s.user.is_anonymous && pendingUpgradeEmail()) setTimeout(() => { finishUpgradeIfReady().then((ok) => { if (ok) refresh(); }).catch(() => {}); }, 0);
       if (!s) { setBoot(null); setBootError(null); }
     });
     return () => sub.subscription.unsubscribe();
@@ -84,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => { await supabase.auth.signOut(); setBoot(null); }, []);
   const clearExpired = useCallback(() => setExpired(false), []);
-  const value = useMemo(() => ({ ready, session, boot, bootError, refresh, signOut, expired, clearExpired }), [ready, session, boot, bootError, refresh, signOut, expired, clearExpired]);
+  const guest = !!session && (!!session.user.is_anonymous || !!boot?.guest);
+  const value = useMemo(() => ({ ready, session, boot, guest, bootError, refresh, signOut, expired, clearExpired }), [ready, session, boot, guest, bootError, refresh, signOut, expired, clearExpired]);
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }

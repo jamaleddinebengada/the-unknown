@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useAccountGate } from '@/components/AccountGate';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -20,6 +21,7 @@ import { CatIcon } from '@/components/CatIcon';
 export default function ActivityScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const gate = useAccountGate();
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const { map } = useCategories();
@@ -109,7 +111,7 @@ export default function ActivityScreen() {
           ) : a.my_status === 'declined' ? (
             <PremiumButton label={t('act.declined')} disabled style={{ flex: 1 }} onPress={() => {}} />
           ) : (
-            <GradientButton icon="hand-right" label={t('act.join')} loading={busy === 'join'} disabled={a.going >= a.max} style={{ flex: 1 }} onPress={() => run('join', () => joinActivity(a.id))} />
+            <GradientButton icon="hand-right" label={t('act.join')} loading={busy === 'join'} disabled={a.going >= a.max} style={{ flex: 1 }} onPress={() => gate('activity') && run('join', () => joinActivity(a.id))} />
           )}
         </View>
       )}

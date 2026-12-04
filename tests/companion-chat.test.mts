@@ -27,6 +27,7 @@ function deps(calls: { system: string; messages: Turn[] }[], replies: string[], 
 }
 const post = (tok: string | null, body: unknown) => new Request('http://x/fn', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: JSON.stringify(body) });
 
+sql(`insert into auth.users (id) values ('${U1}'), ('aaaaaaaa-0000-0000-0000-000000000002'), ('${U3}') on conflict do nothing`);
 sql(`insert into wif_profiles (id, display_name) values ('${U1}', 'Amine') on conflict (id) do update set display_name = 'Amine'`);
 const cid = asUser(U1, `select x->>'id' from wif_companions('en') x limit 1`);
 const name = asUser(U1, `select (wif_companion('${cid}'))->>'name'`);

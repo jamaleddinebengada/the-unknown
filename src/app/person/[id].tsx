@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useAccountGate } from '@/components/AccountGate';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -25,6 +26,7 @@ export default function PersonScreen() {
   const rm = useReducedMotion();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const gate = useAccountGate();
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -62,6 +64,7 @@ export default function PersonScreen() {
   const accept = async () => {
     if (!req) return;
     setBusy(true);
+    if (!gate('contact')) return;
     try { const r = await respondRequest(req.id, true); haptic.success(); if (r.conversation_id) setMatch(r.conversation_id); load(); }
     catch (e) { toast(friendlyError(e), 'error'); } finally { setBusy(false); }
   };
@@ -126,7 +129,7 @@ export default function PersonScreen() {
           {p.conversation_id ? <GradientButton icon="chatbubble" label={t('person.message')} onPress={() => router.push({ pathname: '/chat/[id]', params: { id: p.conversation_id! } })} />
             : req?.status === 'pending' && req.incoming ? <GradientButton icon="checkmark" label={t('person.accept')} loading={busy} onPress={accept} />
             : req?.status === 'pending' ? <PremiumButton icon="time-outline" label={t('person.requested')} disabled onPress={() => {}} />
-            : <GradientButton icon="hand-left" label={t('person.connect')} onPress={() => setAsk(true)} />}
+            : <GradientButton icon="hand-left" label={t('person.connect')} onPress={() => gate('contact') && setAsk(true)} />}
         </View>
       )}
 

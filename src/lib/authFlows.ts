@@ -106,3 +106,49 @@ export async function google() {
   if (!done.ok) throw new Error(done.error ?? 'Sign-in failed');
   return true;
 }
+
+/* ---------- Guest → permanent account (same user id: profile, settings and AI chats are kept) ---------- */
+// The password can only be set once the email is verified, so it waits in memory (never stored on disk).
+let upgradePw: string | null = null;
+let upgradeEmail: string | null = null;
+export const pendingUpgradeEmail = () => upgradeEmail;
+/** Step 1: attach an email to the anonymous user; Supabase sends a confirmation link to it. */
+export async function startUpgrade(email: string, password: string) {
+  const e = email.trim().toLowerCase();
+  const { error } = await supabase.auth.updateUser({ email: e }, { emailRedirectTo: AUTH_REDIRECT });
+  if (error) throw error;
+  upgradePw = password; upgradeEmail = e;
+}
+/** Asks Supabase to send the confirmation link again (same address). */
+export async function resendUpgrade() {
+  if (!upgradeEmail) throw new Error('missing_email');
+  const { error } = await supabase.auth.updateUser({ email: upgradeEmail }, { emailRedirectTo: AUTH_REDIRECT });
+  if (error) throw error;
+}
+/**
+ * Step 2: once the email is confirmed the user is no longer anonymous. Renews the token (the server reads
+ * the is_anonymous claim) and sets the password. Returns true when the account is permanent.
+ */
+export async function finishUpgradeIfReady(): Promise<boolean> {
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user || data.user.is_anonymous) return false;
+  await supabase.auth.refreshSession();
+  if (upgradePw) {
+    const { error: pe } = await supabase.auth.updateUser({ password: upgradePw });
+    if (pe) throw pe;
+    upgradePw = null; upgradeEmail = null;
+  }
+  return true;
+}
+/** Google upgrade: links a Google identity to the guest (needs Google + manual linking enabled in Supabase). */
+export async function linkGoogle() {
+  const { data, error } = await supabase.auth.linkIdentity({ provider: 'google', options: { redirectTo: AUTH_REDIRECT, skipBrowserRedirect: true } });
+  if (error) throw error;
+  if (!data?.url) throw new Error('provider is not enabled');
+  const res = await WebBrowser.openAuthSessionAsync(data.url, AUTH_REDIRECT);
+  if (res.type !== 'success') return false;
+  const done = await completeRedirect(res.url);
+  if (!done.ok) throw new Error(done.error ?? 'Sign-in failed');
+  await supabase.auth.refreshSession();
+  return true;
+}

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useAccountGate } from '@/components/AccountGate';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -22,6 +23,7 @@ const FEATURES: Record<PaidTier, TKey[]> = {
 /** Paywall: real Google Play prices via RevenueCat; tier is granted on the server by the webhook. */
 export default function Premium() {
   const router = useRouter();
+  const gate = useAccountGate();
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const { session, boot, refresh } = useAuth();
@@ -38,7 +40,7 @@ export default function Premium() {
 
   const plan = plans?.find((p) => p.tier === tier && p.billing === billing) ?? null;
   const buy = async () => {
-    if (!plan) return;
+    if (!plan || !gate('buy')) return;
     setBusy('buy'); haptic.tap();
     try {
       if (await buyPlan(plan)) { haptic.success(); toast(t('pay.thanks'), 'success'); setTimeout(() => refresh(), 4000); }

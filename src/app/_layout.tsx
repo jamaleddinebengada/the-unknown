@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AccountGateProvider } from '@/components/AccountGate';
 import { ToastProvider } from '@/components/Overlay';
 import { colors } from '@/constants/theme';
 import { initI18n, useLanguage } from '@/i18n';
@@ -13,13 +14,16 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
-  const { ready, session, boot } = useAuth();
+  const { ready, session, boot, guest } = useAuth();
   useLanguage();
   useEffect(() => { if (ready) SplashScreen.hideAsync().catch(() => {}); }, [ready]);
   if (!ready) return null;
   const signedIn = !!session;
   const onboarded = !!boot?.profile.onboarded;
+  // guests go straight to Home (no registration on open); a permanent account goes through profile setup once
+  const inApp = signedIn && (onboarded || guest);
   return (
+    <AccountGateProvider>
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
       <Stack.Screen name="index" options={{ animation: 'fade' }} />
       <Stack.Screen name="auth-callback" options={{ animation: 'fade' }} />
@@ -33,12 +37,15 @@ function RootNavigator() {
         <Stack.Screen name="auth/reset" />
         <Stack.Screen name="auth/confirm" />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn && !onboarded}>
+      <Stack.Protected guard={signedIn && guest}>
+        <Stack.Screen name="auth/upgrade" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && !onboarded && !guest}>
         <Stack.Screen name="setup/profile" options={{ animation: 'fade' }} />
         <Stack.Screen name="setup/interests" />
         <Stack.Screen name="setup/location" />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn && onboarded}>
+      <Stack.Protected guard={inApp}>
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
         <Stack.Screen name="free" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="create" options={{ presentation: 'transparentModal', animation: 'fade' }} />
@@ -63,6 +70,7 @@ function RootNavigator() {
         <Stack.Screen name="companion-chat/[id]" />
       </Stack.Protected>
     </Stack>
+    </AccountGateProvider>
   );
 }
 

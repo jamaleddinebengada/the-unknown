@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useAccountGate } from '@/components/AccountGate';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconButton } from '@/components/ui';
+import { GradientButton, IconButton } from '@/components/ui';
 import { Avatar } from '@/components/wif';
 import { colors, fonts } from '@/constants/theme';
 import { catName, t, type TKey } from '@/i18n';
@@ -18,8 +19,9 @@ type Row = { icon: keyof typeof Ionicons.glyphMap; label: TKey; to: string; colo
 /** My profile: photo, name, interests and shortcuts. */
 export default function Profile() {
   const router = useRouter();
+  const gate = useAccountGate();
   const insets = useSafeAreaInsets();
-  const { boot } = useAuth();
+  const { boot, guest, signOut } = useAuth();
   const { map } = useCategories();
   const p = boot?.profile;
   if (!p) return null;
@@ -37,19 +39,30 @@ export default function Profile() {
         <Text style={s.title}>{t('tabs.profile')}</Text>
         <IconButton name="settings-outline" label={t('profile.settings')} onPress={() => router.push('/settings')} />
       </View>
+      {guest && (
+        <View style={s.guest} testID="guest-banner">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={s.guestIcon}><Ionicons name="person-outline" size={20} color={colors.text} /></View>
+            <Text style={s.guestTitle}>{t('guest.banner')}</Text>
+          </View>
+          <Text style={s.guestBody}>{t('guest.bannerBody')}</Text>
+          <GradientButton testID="guest-upgrade" label={t('gate.create')} icon="person-add" small onPress={() => router.push('/auth/upgrade')} />
+          <Text style={s.guestLink} onPress={() => Alert.alert(t('guest.signInOther'), t('guest.leaveWarn'), [{ text: t('common.cancel'), style: 'cancel' }, { text: t('auth.signIn'), onPress: () => signOut().then(() => router.replace('/auth/sign-in')) }])}>{t('guest.signInOther')}</Text>
+        </View>
+      )}
       <View style={s.card}>
-        <Pressable onPress={() => router.push('/edit-profile')} style={s.photoWrap} accessibilityLabel={t('profile.photos')}>
+        <Pressable onPress={() => gate('profile') && router.push('/edit-profile')} style={s.photoWrap} accessibilityLabel={t('profile.photos')}>
           {p.photo_path ? <Image source={{ uri: photoUrl(p.photo_path) }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Avatar name={p.display_name} size={120} />}
           <View style={s.edit}><Ionicons name="camera" size={16} color={colors.text} /></View>
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={s.name}>{p.display_name}{p.birth_date ? `, ${ageFromDate(p.birth_date)}` : ''}</Text>
+          <Text style={s.name}>{p.display_name ?? (guest ? t('guest.name') : '')}{p.birth_date ? `, ${ageFromDate(p.birth_date)}` : ''}</Text>
           {p.is_verified && <Ionicons name="checkmark-circle" size={20} color={colors.accent} />}
         </View>
         <Text style={s.city}>{boot?.zone?.city ?? p.city ?? '—'}</Text>
         {!!p.bio && <Text style={s.bio}>{p.bio}</Text>}
         <View style={s.wrap}>{p.interests.slice(0, 8).map((c) => <View key={c} style={s.tag}><CatIcon id={c} size={15} /><Text style={s.tagText}>{catName(map.get(c))}</Text></View>)}</View>
-        <Pressable onPress={() => router.push('/edit-profile')} style={s.editBtn} accessibilityRole="button"><Ionicons name="create-outline" size={18} color={colors.text} /><Text style={s.editText}>{t('profile.edit')}</Text></Pressable>
+        <Pressable onPress={() => gate('profile') && router.push('/edit-profile')} style={s.editBtn} accessibilityRole="button"><Ionicons name="create-outline" size={18} color={colors.text} /><Text style={s.editText}>{t('profile.edit')}</Text></Pressable>
       </View>
       <View style={s.list}>
         {rows.map((r, i) => (
@@ -64,6 +77,11 @@ export default function Profile() {
   );
 }
 const s = StyleSheet.create({
+  guest: { gap: 10, padding: 18, borderRadius: 24, backgroundColor: '#FFF6C2', borderWidth: 1.5, borderColor: colors.primary },
+  guestIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  guestTitle: { flex: 1, fontFamily: fonts.extrabold, fontSize: 17, color: colors.text },
+  guestBody: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.textMuted },
+  guestLink: { alignSelf: 'center', fontFamily: fonts.semibold, fontSize: 14, color: colors.text, textDecorationLine: 'underline', padding: 4 },
   title: { fontFamily: fonts.extrabold, fontSize: 28, color: colors.text, letterSpacing: -0.6 },
   card: { alignItems: 'center', gap: 8, padding: 20, borderRadius: 26, backgroundColor: colors.white, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   photoWrap: { width: 120, height: 120, borderRadius: 60, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: colors.primary },
